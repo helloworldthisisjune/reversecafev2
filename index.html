@@ -426,9 +426,9 @@
 
   <script>
     // =========================================================================
-    // >>> TEMPEL URL WEB APP APPS SCRIPT (/exec) ANDA DI BARIS BAWAH INI <<<
+    // URL WEB APP GOOGLE APPS SCRIPT (/exec)
     // =========================================================================
-    const API_URL = "TEMPEL_URL_WEB_APP_APPS_SCRIPT_ANDA_DI_SINI";
+    const API_URL = "https://script.google.com/macros/s/AKfycbxhOlZaKMBVb8jPr8jeR_yaMkPjr06lMfWvtLA4Oaf44C4G2XaSo1SAmuTeE48mlfC9GQ/exec";
 
     const SHIFT_CONFIG = {
       'Morning':   { short: '07.00–16.00', full: '07.00–16.00 WIB', startMins: 7 * 60,  badge: 'bg-sky-100 text-sky-900 border-sky-200' },
@@ -484,9 +484,6 @@
     }
 
     async function callApi(payload) {
-      if (!API_URL || API_URL.includes("TEMPEL_URL")) {
-        throw new Error("API_URL belum diisi! Silakan tempel URL Web App Apps Script (/exec) di dalam index.html.");
-      }
       const res = await fetch(API_URL, {
         method: 'POST',
         redirect: 'follow',
@@ -535,7 +532,7 @@
     }
 
     // ==========================================
-    // KALKULATOR PAYROLL & LEMBUR (SINKRON DENGAN CODE.GS)
+    // KALKULATOR PAYROLL & LEMBUR
     // ==========================================
     function recalcPayrollObject(d) {
       const gp = Number(d.gaji_pokok || 0);
