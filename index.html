@@ -23,14 +23,15 @@
     }
   </script>
   <style>
-    body {
-      font-family: 'Plus Jakarta Sans', sans-serif;
-      background-color: #F4F7FA;
-      color: #0F172A;
-      -webkit-tap-highlight-color: transparent;
-    }
+    body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #F4F7FA; color: #0F172A; -webkit-tap-highlight-color: transparent; }
     .clock-glow { box-shadow: 0 0 40px rgba(245, 158, 11, 0.22), inset 0 0 25px rgba(245, 158, 11, 0.12); }
     .safe-bottom { padding-bottom: env(safe-area-inset-bottom, 0px); }
+    input[name="loginRoleRadio"]:checked + .role-card {
+      border-width: 2px;
+      border-color: #F59E0B;
+      background-color: rgba(254, 243, 199, 0.75);
+      color: #0F172A;
+    }
   </style>
 </head>
 <body class="antialiased selection:bg-amber-200 selection:text-navy-900">
@@ -43,14 +44,9 @@
     </div>
   </div>
 
-  <!-- =========================================================
-       VIEW 1: HALAMAN LOGIN (RESPONSIVE MOBILE & DESKTOP)
-       ========================================================= -->
+  <!-- VIEW 1: LOGIN -->
   <div id="login-view" class="min-h-screen flex flex-col lg:flex-row">
     <div class="lg:w-[47%] bg-gradient-to-br from-[#0A1428] via-[#0D1A33] to-[#081020] text-white px-6 py-6 sm:p-8 lg:p-14 flex flex-col justify-between relative overflow-hidden shrink-0">
-      <div class="absolute -bottom-24 -left-24 w-96 h-96 bg-amber-500/10 rounded-full blur-3xl pointer-events-none"></div>
-      <div class="absolute top-1/3 right-10 w-72 h-72 bg-amber-400/10 rounded-full blur-3xl pointer-events-none"></div>
-
       <div class="flex items-center justify-between lg:justify-start gap-3.5 z-10">
         <div class="flex items-center gap-3">
           <div class="w-9 h-9 lg:w-10 lg:h-10 rounded-xl bg-amberbrand-500 flex items-center justify-center font-extrabold text-navy-950 text-lg lg:text-xl shadow-md">A</div>
@@ -63,11 +59,6 @@
       <div class="hidden lg:flex my-0 items-center justify-center z-10">
         <div class="relative w-72 h-72 rounded-full border border-white/10 flex items-center justify-center">
           <div class="w-60 h-60 rounded-full border-2 border-amberbrand-500/60 clock-glow relative flex items-center justify-center bg-[#0B162B]/80">
-            <div class="absolute inset-[-2px] rounded-full border-t-4 border-r-4 border-amberbrand-400 opacity-90 pointer-events-none" style="clip-path: polygon(50% 0%, 100% 0%, 100% 55%, 50% 50%);"></div>
-            <div class="absolute top-3 w-1 h-3 bg-amber-200/80 rounded-full"></div>
-            <div class="absolute bottom-3 w-1 h-3 bg-amber-200/80 rounded-full"></div>
-            <div class="absolute left-3 h-1 w-3 bg-amber-200/80 rounded-full"></div>
-            <div class="absolute right-3 h-1 w-3 bg-amber-200/80 rounded-full"></div>
             <div class="w-1.5 h-16 bg-amberbrand-500 rounded-full origin-bottom -translate-y-8 -rotate-45 shadow"></div>
             <div class="w-1 h-24 bg-amberbrand-400 rounded-full origin-bottom -translate-y-12 rotate-[60deg] shadow"></div>
             <div class="w-4 h-4 rounded-full bg-amberbrand-500 z-10 ring-4 ring-navy-900"></div>
@@ -76,9 +67,7 @@
       </div>
 
       <div class="z-10 mt-4 lg:mt-0">
-        <h1 class="text-xl sm:text-2xl lg:text-4xl font-extrabold leading-tight tracking-tight">
-          PT Ananta Hira <span class="lg:block">Boga Pratama</span>
-        </h1>
+        <h1 class="text-xl sm:text-2xl lg:text-4xl font-extrabold leading-tight tracking-tight">PT Ananta Hira <span class="lg:block">Boga Pratama</span></h1>
         <p class="text-slate-400 text-xs sm:text-sm lg:text-base mt-1 lg:mt-2">Portal absensi & jadwal karyawan</p>
       </div>
     </div>
@@ -109,14 +98,21 @@
           <div>
             <label class="block text-sm font-bold text-slate-800 mb-1.5">Masuk sebagai</label>
             <div class="grid grid-cols-2 gap-3">
-              <button type="button" id="role-btn-karyawan" onclick="selectLoginRole('Karyawan')"
-                class="flex items-center justify-center gap-2 py-3.5 px-3 rounded-xl border-2 border-amberbrand-500 bg-amber-50/80 text-slate-900 font-bold text-sm transition cursor-pointer">
-                <i data-lucide="user" class="w-4 h-4"></i> Karyawan
-              </button>
-              <button type="button" id="role-btn-admin" onclick="selectLoginRole('Super Admin')"
-                class="flex items-center justify-center gap-2 py-3.5 px-3 rounded-xl border border-slate-200 bg-white text-slate-700 font-bold text-sm hover:bg-slate-50 transition cursor-pointer">
-                <i data-lucide="shield" class="w-4 h-4"></i> Super Admin
-              </button>
+              <label class="cursor-pointer select-none">
+                <input type="radio" name="loginRoleRadio" value="Karyawan" checked class="sr-only" onchange="state.selectedRole='Karyawan'" />
+                <div class="role-card flex items-center justify-center gap-2 py-3.5 px-3 rounded-xl border border-slate-200 bg-white text-slate-700 font-bold text-sm hover:bg-slate-50 transition">
+                  <i data-lucide="user" class="w-4 h-4"></i>
+                  <span>Karyawan</span>
+                </div>
+              </label>
+
+              <label class="cursor-pointer select-none">
+                <input type="radio" name="loginRoleRadio" value="Super Admin" class="sr-only" onchange="state.selectedRole='Super Admin'" />
+                <div class="role-card flex items-center justify-center gap-2 py-3.5 px-3 rounded-xl border border-slate-200 bg-white text-slate-700 font-bold text-sm hover:bg-slate-50 transition">
+                  <i data-lucide="shield" class="w-4 h-4"></i>
+                  <span>Super Admin</span>
+                </div>
+              </label>
             </div>
           </div>
 
@@ -131,17 +127,13 @@
           <span class="font-bold text-slate-700">Login Super Admin Awal:</span>
           <code class="text-slate-900 font-semibold">admin@ahbp.co.id</code> · Password: <code class="text-slate-900 font-semibold">admin123</code>
         </div>
-
         <p class="text-center text-xs text-slate-400 mt-6 sm:mt-8">© 2026 PT Ananta Hira Boga Pratama</p>
       </div>
     </div>
   </div>
 
-  <!-- =========================================================
-       VIEW 2: APLIKASI UTAMA (MOBILE BOTTOM NAV + DESKTOP SIDEBAR)
-       ========================================================= -->
+  <!-- VIEW 2: APLIKASI UTAMA -->
   <div id="app-view" class="hidden min-h-screen flex flex-col lg:flex-row">
-    <!-- Mobile Top Header -->
     <div class="lg:hidden bg-navy-900 text-white px-4 h-14 flex items-center justify-between sticky top-0 z-30 shadow-sm">
       <div class="flex items-center gap-2.5">
         <div class="w-8 h-8 rounded-lg bg-amberbrand-500 text-navy-950 font-extrabold flex items-center justify-center text-sm">A</div>
@@ -158,8 +150,7 @@
       </div>
     </div>
 
-    <!-- Desktop Sidebar Kiri -->
-    <aside id="sidebar" class="hidden lg:flex w-64 bg-navy-900 text-white flex-col justify-between shrink-0 sticky top-0 h-screen">
+    <aside class="hidden lg:flex w-64 bg-navy-900 text-white flex-col justify-between shrink-0 sticky top-0 h-screen">
       <div>
         <div class="p-6 flex items-center gap-3">
           <div class="w-10 h-10 rounded-xl bg-amberbrand-500 text-navy-950 font-extrabold text-xl flex items-center justify-center shrink-0">A</div>
@@ -170,18 +161,14 @@
         </div>
         <nav id="sidebar-nav" class="px-3.5 mt-2 space-y-1.5"></nav>
       </div>
-
       <div class="p-4 border-t border-white/10">
         <button onclick="logout()" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-slate-300 hover:text-white hover:bg-white/5 text-sm font-medium transition cursor-pointer">
-          <i data-lucide="log-out" class="w-4 h-4"></i>
-          <span>Keluar</span>
+          <i data-lucide="log-out" class="w-4 h-4"></i><span>Keluar</span>
         </button>
       </div>
     </aside>
 
-    <!-- Konten Utama -->
     <div class="flex-1 flex flex-col min-w-0">
-      <!-- Desktop Top Header -->
       <header class="hidden lg:flex bg-white border-b border-slate-200/80 px-8 h-16 items-center justify-between sticky top-0 z-20">
         <h1 id="topbar-title" class="text-lg font-bold text-slate-900">Jadwal Shift</h1>
         <div class="flex items-center gap-3">
@@ -192,36 +179,26 @@
           </div>
         </div>
       </header>
-
       <main id="main-content" class="flex-1 px-4 py-5 sm:p-6 lg:p-8 pb-24 lg:pb-8 max-w-[1400px] w-full mx-auto"></main>
     </div>
 
-    <!-- Mobile Fixed Bottom Navigation Bar -->
-    <nav id="mobile-bottom-nav" class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 shadow-[0_-4px_20px_rgba(15,23,42,0.06)] safe-bottom">
+    <nav class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 shadow-[0_-4px_20px_rgba(15,23,42,0.06)] safe-bottom">
       <div id="mobile-bottom-nav-items" class="grid grid-cols-3 h-16"></div>
     </nav>
   </div>
 
-  <!-- =========================================================
-       DRAWER / BOTTOM SHEET: TAMBAH & EDIT KARYAWAN
-       ========================================================= -->
+  <!-- DRAWER TAMBAH / EDIT KARYAWAN -->
   <div id="employee-drawer-overlay" class="fixed inset-0 bg-slate-900/50 z-50 hidden flex items-end sm:items-stretch sm:justify-end">
     <div class="w-full sm:max-w-md bg-white rounded-t-3xl sm:rounded-none max-h-[92vh] sm:max-h-full sm:h-full shadow-2xl flex flex-col justify-between overflow-hidden">
       <div class="overflow-y-auto flex-1">
         <div class="px-5 sm:px-6 py-4 sm:py-5 border-b border-slate-100 flex items-center justify-between sticky top-0 bg-white z-10">
           <h3 id="drawer-title" class="text-lg sm:text-xl font-extrabold text-slate-900">Tambah Karyawan</h3>
-          <button onclick="closeEmployeeDrawer()" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100">
-            <i data-lucide="x" class="w-5 h-5"></i>
-          </button>
+          <button onclick="closeEmployeeDrawer()" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100"><i data-lucide="x" class="w-5 h-5"></i></button>
         </div>
 
         <div class="grid grid-cols-2 border-b border-slate-200 px-5 sm:px-6 bg-white sticky top-[61px] sm:top-[69px] z-10">
-          <button id="tab-drawer-profil" onclick="switchDrawerTab('profil')" class="py-3 text-sm font-bold border-b-2 border-amberbrand-500 text-slate-900 cursor-pointer">
-            Profil & Akun
-          </button>
-          <button id="tab-drawer-gaji" onclick="switchDrawerTab('gaji')" class="py-3 text-sm font-bold border-b-2 border-transparent text-slate-500 cursor-pointer">
-            Gaji & Prorata
-          </button>
+          <button id="tab-drawer-profil" onclick="switchDrawerTab('profil')" class="py-3 text-sm font-bold border-b-2 border-amberbrand-500 text-slate-900 cursor-pointer">Profil & Akun</button>
+          <button id="tab-drawer-gaji" onclick="switchDrawerTab('gaji')" class="py-3 text-sm font-bold border-b-2 border-transparent text-slate-500 cursor-pointer">Gaji & Prorata</button>
         </div>
 
         <form id="employee-form" class="p-5 sm:p-6 space-y-4">
@@ -237,8 +214,7 @@
             <div class="grid grid-cols-2 gap-3">
               <div>
                 <label class="block text-xs font-bold text-slate-800 mb-1.5">ID Karyawan *</label>
-                <input type="text" id="emp-id" required placeholder="AHBP-001"
-                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-base sm:text-sm font-bold focus:ring-2 focus:ring-amberbrand-500 focus:outline-none" />
+                <input type="text" id="emp-id" required placeholder="AHBP-001" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-base sm:text-sm font-bold focus:ring-2 focus:ring-amberbrand-500 focus:outline-none" />
               </div>
               <div>
                 <label class="block text-xs font-bold text-slate-800 mb-1.5">Peran Akses *</label>
@@ -248,31 +224,23 @@
                 </select>
               </div>
             </div>
-
             <div>
               <label class="block text-xs font-bold text-slate-800 mb-1.5">Nama Lengkap *</label>
-              <input type="text" id="emp-nama" required placeholder="Contoh: Rani Pratama"
-                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-base sm:text-sm font-medium focus:ring-2 focus:ring-amberbrand-500 focus:outline-none" />
+              <input type="text" id="emp-nama" required placeholder="Contoh: Rani Pratama" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-base sm:text-sm font-medium focus:ring-2 focus:ring-amberbrand-500 focus:outline-none" />
             </div>
-
             <div>
               <label class="block text-xs font-bold text-slate-800 mb-1.5">Email Login *</label>
-              <input type="email" id="emp-email" required placeholder="rani@ahbp.co.id"
-                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-base sm:text-sm font-medium focus:ring-2 focus:ring-amberbrand-500 focus:outline-none" />
+              <input type="email" id="emp-email" required placeholder="rani@ahbp.co.id" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-base sm:text-sm font-medium focus:ring-2 focus:ring-amberbrand-500 focus:outline-none" />
             </div>
-
             <div>
               <label class="block text-xs font-bold text-slate-800 mb-1.5">Password Login *</label>
-              <input type="text" id="emp-password" placeholder="Default: 123456"
-                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-base sm:text-sm font-medium focus:ring-2 focus:ring-amberbrand-500 focus:outline-none" />
+              <input type="text" id="emp-password" placeholder="Default: 123456" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-base sm:text-sm font-medium focus:ring-2 focus:ring-amberbrand-500 focus:outline-none" />
               <p id="emp-password-hint" class="text-[11px] text-slate-400 mt-1">Isi password awal karyawan (default: 123456).</p>
             </div>
-
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label class="block text-xs font-bold text-slate-800 mb-1.5">Jabatan / Divisi *</label>
-                <input type="text" id="emp-jabatan" required placeholder="Barista / Performance"
-                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-base sm:text-sm font-medium focus:ring-2 focus:ring-amberbrand-500 focus:outline-none" />
+                <input type="text" id="emp-jabatan" required placeholder="Barista / Performance" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-base sm:text-sm font-medium focus:ring-2 focus:ring-amberbrand-500 focus:outline-none" />
               </div>
               <div>
                 <label class="block text-xs font-bold text-slate-800 mb-1.5">Status Akun</label>
@@ -282,7 +250,6 @@
                 </select>
               </div>
             </div>
-
             <div>
               <label class="block text-xs font-bold text-slate-800 mb-1.5">Lokasi / Unit Kerja</label>
               <select id="emp-lokasi" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-base sm:text-sm font-medium bg-white focus:ring-2 focus:ring-amberbrand-500 focus:outline-none">
@@ -299,19 +266,16 @@
               <label class="block text-xs font-bold text-slate-800 mb-1.5">Gaji Pokok Bulanan</label>
               <div class="relative">
                 <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-bold text-slate-500">Rp</span>
-                <input type="number" id="emp-gaji" placeholder="3250000"
-                  class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-base sm:text-sm font-bold text-slate-900 focus:ring-2 focus:ring-amberbrand-500 focus:outline-none" />
+                <input type="number" id="emp-gaji" placeholder="3250000" class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-base sm:text-sm font-bold text-slate-900 focus:ring-2 focus:ring-amberbrand-500 focus:outline-none" />
               </div>
             </div>
             <div>
               <label class="block text-xs font-bold text-slate-800 mb-1.5">Berlaku Mulai</label>
-              <input type="date" id="emp-berlaku"
-                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-base sm:text-sm font-medium text-slate-800 focus:ring-2 focus:ring-amberbrand-500 focus:outline-none" />
+              <input type="date" id="emp-berlaku" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-base sm:text-sm font-medium text-slate-800 focus:ring-2 focus:ring-amberbrand-500 focus:outline-none" />
             </div>
             <div>
               <label class="block text-xs font-bold text-slate-800 mb-1.5">Tanggal Mulai Kerja</label>
-              <input type="date" id="emp-mulai-kerja"
-                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-base sm:text-sm font-medium text-slate-800 focus:ring-2 focus:ring-amberbrand-500 focus:outline-none" />
+              <input type="date" id="emp-mulai-kerja" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-base sm:text-sm font-medium text-slate-800 focus:ring-2 focus:ring-amberbrand-500 focus:outline-none" />
             </div>
             <div>
               <label class="block text-xs font-bold text-slate-800 mb-1.5">Dasar Prorata</label>
@@ -320,30 +284,19 @@
                 <option value="Hari kalender">Hari kalender</option>
               </select>
             </div>
-
-            <div class="p-3.5 rounded-xl bg-slate-100/80 border border-slate-200/70 flex items-center gap-2.5 text-xs text-slate-600 font-medium">
-              <i data-lucide="lock" class="w-4 h-4 text-slate-500 shrink-0"></i>
-              <span>Gaji hanya dapat diedit oleh Super Admin.</span>
-            </div>
           </div>
 
           <div id="delete-emp-box" class="hidden pt-4 border-t border-slate-100">
-            <button type="button" onclick="deleteCurrentEmployee()"
-              class="w-full py-3 px-4 rounded-xl border border-rose-200 bg-rose-50/70 hover:bg-rose-100 text-rose-700 font-bold text-xs flex items-center justify-center gap-2 transition cursor-pointer">
-              <i data-lucide="trash-2" class="w-4 h-4"></i>
-              <span>Hapus Akun Karyawan Ini</span>
+            <button type="button" onclick="deleteCurrentEmployee()" class="w-full py-3 px-4 rounded-xl border border-rose-200 bg-rose-50/70 hover:bg-rose-100 text-rose-700 font-bold text-xs flex items-center justify-center gap-2 transition cursor-pointer">
+              <i data-lucide="trash-2" class="w-4 h-4"></i><span>Hapus Akun Karyawan Ini</span>
             </button>
           </div>
         </form>
       </div>
 
       <div class="p-4 sm:p-6 border-t border-slate-100 grid grid-cols-2 gap-3 bg-white safe-bottom">
-        <button type="button" onclick="closeEmployeeDrawer()" class="py-3 px-4 rounded-xl border border-slate-200 text-slate-700 font-bold text-sm hover:bg-slate-50 transition">
-          Batal
-        </button>
-        <button type="button" id="save-emp-btn" onclick="submitEmployeeForm()" class="py-3 px-4 rounded-xl bg-amberbrand-500 hover:bg-amberbrand-400 text-navy-950 font-bold text-sm shadow-sm transition cursor-pointer">
-          Simpan Karyawan
-        </button>
+        <button type="button" onclick="closeEmployeeDrawer()" class="py-3 px-4 rounded-xl border border-slate-200 text-slate-700 font-bold text-sm hover:bg-slate-50 transition">Batal</button>
+        <button type="button" id="save-emp-btn" onclick="submitEmployeeForm()" class="py-3 px-4 rounded-xl bg-amberbrand-500 hover:bg-amberbrand-400 text-navy-950 font-bold text-sm shadow-sm transition cursor-pointer">Simpan Karyawan</button>
       </div>
     </div>
   </div>
@@ -352,590 +305,4 @@
   <div id="payslip-modal" class="fixed inset-0 bg-slate-900/50 z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-white rounded-t-3xl sm:rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100 safe-bottom">
       <div class="flex items-center justify-between pb-4 border-b border-slate-100">
-        <div class="flex items-center gap-2.5">
-          <div class="w-8 h-8 rounded-lg bg-amberbrand-500 text-navy-950 font-extrabold flex items-center justify-center text-sm">A</div>
-          <div>
-            <div class="font-bold text-sm text-slate-900">Slip Gaji Karyawan</div>
-            <div class="text-xs text-slate-500">PT Ananta Hira Boga Pratama</div>
-          </div>
-        </div>
-        <button onclick="closePayslipModal()" class="p-1.5 text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
-      </div>
-      <div id="payslip-body" class="py-5 space-y-3 text-sm"></div>
-      <div class="pt-4 border-t border-slate-100 grid grid-cols-2 sm:flex sm:justify-end gap-2">
-        <button onclick="window.print()" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 font-bold text-xs hover:bg-slate-50">Cetak / PDF</button>
-        <button onclick="closePayslipModal()" class="px-4 py-2.5 rounded-xl bg-amberbrand-500 text-navy-950 font-bold text-xs">Tutup</button>
-      </div>
-    </div>
-  </div>
-
-  <script>
-    // URL WEB APP GOOGLE APPS SCRIPT (/exec)
-    const API_URL = "https://script.google.com/macros/s/AKfycbxhOlZaKMBVb8jPr8jeR_yaMkPjr06lMfWvtLA4Oaf44C4G2XaSo1SAmuTeE48mlfC9GQ/exec";
-
-    const SHIFT_CONFIG = {
-      'Morning':   { short: '07.00–16.00', full: '07.00–16.00 WIB', startMins: 7 * 60,  badge: 'bg-sky-100 text-sky-900 border-sky-200' },
-      'Middle':    { short: '11.00–20.00', full: '11.00–20.00 WIB', startMins: 11 * 60, badge: 'bg-indigo-100 text-indigo-900 border-indigo-200' },
-      'Afternoon': { short: '13.00–22.00', full: '13.00–22.00 WIB', startMins: 13 * 60, badge: 'bg-amber-100 text-amber-950 border-amber-200' },
-      'Office':    { short: '11.00–20.00', full: '11.00–20.00 WIB', startMins: 11 * 60, badge: 'bg-emerald-100 text-emerald-900 border-emerald-200' },
-      'Libur':     { short: '',            full: '—',               startMins: null,    badge: 'bg-slate-200/80 text-slate-600 border-slate-300' }
-    };
-
-    const SHIFT_ORDER = ['Morning', 'Middle', 'Afternoon', 'Office', 'Libur'];
-    const MONTH_NAMES = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
-    const YEAR_OPTIONS = [2026, 2027, 2028];
-    const DAY_SHORT_NAMES = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
-    const DAY_FULL_NAMES = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
-    const DAY_KEYS = ['min', 'sen', 'sel', 'rab', 'kam', 'jum', 'sab'];
-
-    const nowObj = new Date();
-    const defaultYear = YEAR_OPTIONS.includes(nowObj.getFullYear()) ? nowObj.getFullYear() : 2026;
-    const defaultMonth = nowObj.getMonth();
-
-    let state = {
-      selectedRole: 'Karyawan',
-      currentUser: null,
-      activePage: 'beranda',
-      users: [],
-      attendance: [],
-      todayAttendance: [],
-      shifts: [],
-      monthlyScheduleMap: {}, // { 'YYYY-MM': { 'USER_ID': { '1': 'Morning', ... } } }
-      payroll: [],
-      empSearch: '',
-      empLocation: 'Semua Lokasi',
-      shiftMonth: defaultMonth,
-      shiftYear: defaultYear,
-      shiftWeekFilter: 'all',
-      shiftLocation: 'Reverse Café · Blok M',
-      isEditingShift: false,
-      recapTab: 'kehadiran',
-      recapMonth: defaultMonth,
-      recapYear: defaultYear,
-      selectedProrataUserId: null,
-      editingEmpId: null
-    };
-
-    // ==========================================
-    // API CALLER DENGAN PENGAMAN JSON
-    // ==========================================
-    async function callApi(payload) {
-      const res = await fetch(API_URL, {
-        method: 'POST',
-        redirect: 'follow',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify(payload)
-      });
-
-      const rawText = await res.text();
-      if (!rawText || !rawText.trim()) {
-        throw new Error("Server Apps Script mengembalikan respons kosong. Pastikan Web App di-deploy dengan akses 'Anyone'.");
-      }
-
-      try {
-        return JSON.parse(rawText);
-      } catch (e) {
-        throw new Error("Respons server bukan JSON valid (pastikan izin akses Web App adalah 'Anyone').");
-      }
-    }
-
-    // ==========================================
-    // UTILITAS KALENDER DINAMIS (2026-2028)
-    // ==========================================
-    function getMonthKey(year, monthIndex) {
-      return `${year}-${String(monthIndex + 1).padStart(2, '0')}`;
-    }
-
-    function getDaysInMonthList(year, monthIndex) {
-      const totalDays = new Date(year, monthIndex + 1, 0).getDate();
-      const list = [];
-      for (let d = 1; d <= totalDays; d++) {
-        const dt = new Date(year, monthIndex, d);
-        const dow = dt.getDay();
-        list.push({
-          day: d,
-          dow,
-          dayShort: DAY_SHORT_NAMES[dow],
-          dayFull: DAY_FULL_NAMES[dow],
-          dayKey: DAY_KEYS[dow],
-          iso: `${year}-${String(monthIndex + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`
-        });
-      }
-      return list;
-    }
-
-    function getDefaultPatternShift(lokasi, dow) {
-      const isOffice = String(lokasi || '').toLowerCase().includes('marketing');
-      if (isOffice) {
-        return (dow === 0 || dow === 6) ? 'Libur' : 'Office';
-      }
-      const cafePattern = ['Libur', 'Morning', 'Afternoon', 'Middle', 'Libur', 'Morning', 'Afternoon'];
-      return cafePattern[dow] || 'Morning';
-    }
-
-    function getUserMonthSchedule(userId, lokasi, year, monthIndex) {
-      const mKey = getMonthKey(year, monthIndex);
-      if (!state.monthlyScheduleMap[mKey]) state.monthlyScheduleMap[mKey] = {};
-      if (!state.monthlyScheduleMap[mKey][userId]) {
-        const weeklyRow = state.shifts.find(s => s.user_id === userId && (!s.minggu_key || s.minggu_key === mKey)) ||
-                          state.shifts.find(s => s.user_id === userId);
-        const days = getDaysInMonthList(year, monthIndex);
-        const generated = {};
-        days.forEach(item => {
-          if (weeklyRow && weeklyRow[item.dayKey]) {
-            generated[item.day] = weeklyRow[item.dayKey];
-          } else {
-            generated[item.day] = getDefaultPatternShift(lokasi, item.dow);
-          }
-        });
-        state.monthlyScheduleMap[mKey][userId] = generated;
-      }
-      return state.monthlyScheduleMap[mKey][userId];
-    }
-
-    function formatRupiah(num) { return 'Rp' + Number(num || 0).toLocaleString('id-ID'); }
-    function getInitials(name) { return (name || 'U').split(' ').slice(0, 2).map(n => n[0]).join('').toUpperCase(); }
-    function getTodayISO() {
-      const d = new Date();
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    }
-    function getFormattedDateID() {
-      return new Intl.DateTimeFormat('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date());
-    }
-    function getTodayDayKey() { return DAY_KEYS[new Date().getDay()]; }
-    function getShiftBadgeClass(shift) { return (SHIFT_CONFIG[shift] || SHIFT_CONFIG['Libur']).badge; }
-
-    function showToast(msg, isError = false) {
-      const toast = document.getElementById('toast');
-      const icon = document.getElementById('toast-icon');
-      document.getElementById('toast-msg').textContent = msg;
-      icon.setAttribute('data-lucide', isError ? 'alert-circle' : 'check-circle-2');
-      icon.className = isError ? 'w-5 h-5 text-rose-600 shrink-0' : 'w-5 h-5 text-emerald-600 shrink-0';
-      lucide.createIcons();
-      toast.classList.remove('hidden');
-      setTimeout(() => toast.classList.add('hidden'), 4000);
-    }
-
-    function selectLoginRole(role) {
-      state.selectedRole = role;
-      const btnK = document.getElementById('role-btn-karyawan');
-      const btnA = document.getElementById('role-btn-admin');
-      if (role === 'Karyawan') {
-        btnK.className = 'flex items-center justify-center gap-2 py-3.5 px-3 rounded-xl border-2 border-amberbrand-500 bg-amber-50/80 text-slate-900 font-bold text-sm transition cursor-pointer';
-        btnA.className = 'flex items-center justify-center gap-2 py-3.5 px-3 rounded-xl border border-slate-200 bg-white text-slate-700 font-bold text-sm hover:bg-slate-50 transition cursor-pointer';
-      } else {
-        btnA.className = 'flex items-center justify-center gap-2 py-3.5 px-3 rounded-xl border-2 border-amberbrand-500 bg-amber-50/80 text-slate-900 font-bold text-sm transition cursor-pointer';
-        btnK.className = 'flex items-center justify-center gap-2 py-3.5 px-3 rounded-xl border border-slate-200 bg-white text-slate-700 font-bold text-sm hover:bg-slate-50 transition cursor-pointer';
-      }
-    }
-
-    function togglePassword() {
-      const inp = document.getElementById('login-password');
-      inp.type = inp.type === 'password' ? 'text' : 'password';
-    }
-
-    document.getElementById('login-form').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const btn = document.getElementById('login-submit-btn');
-      btn.disabled = true;
-      btn.innerHTML = '<span>Memproses...</span>';
-
-      try {
-        const res = await callApi({
-          action: 'login',
-          identifier: document.getElementById('login-identifier').value,
-          password: document.getElementById('login-password').value,
-          role: state.selectedRole
-        });
-
-        if (res.status === 'ok') {
-          state.currentUser = res.user;
-          state.activePage = res.user.role === 'Super Admin' ? 'jadwal-shift-admin' : 'beranda';
-          await loadDashboardData();
-          enterApp();
-        } else {
-          showToast(res.message || 'Login gagal', true);
-        }
-      } catch (err) {
-        showToast(err.message, true);
-      } finally {
-        btn.disabled = false;
-        btn.innerHTML = '<span>Masuk</span><i data-lucide="arrow-right" class="w-4 h-4"></i>';
-        lucide.createIcons();
-      }
-    });
-
-    async function loadDashboardData() {
-      const res = await callApi({
-        action: 'getDashboard',
-        userId: state.currentUser.id,
-        role: state.currentUser.role,
-        todayStr: getTodayISO()
-      });
-      if (res.status === 'ok') {
-        state.users = res.users || [];
-        state.attendance = res.attendance || [];
-        state.todayAttendance = res.todayAttendance || [];
-        state.shifts = res.shifts || [];
-        state.payroll = res.payroll || [];
-        if (!state.selectedProrataUserId && state.payroll.length > 0) {
-          state.selectedProrataUserId = state.payroll[0].user_id;
-        }
-      }
-    }
-
-    function enterApp() {
-      document.getElementById('login-view').classList.add('hidden');
-      document.getElementById('app-view').classList.remove('hidden');
-      const u = state.currentUser;
-      const initials = getInitials(u.nama);
-      document.getElementById('user-avatar-badge').textContent = initials;
-      document.getElementById('mobile-avatar-badge').textContent = initials;
-      document.getElementById('topbar-user-name').textContent = u.nama;
-      document.getElementById('topbar-user-role').textContent = u.role;
-      document.getElementById('mobile-header-subtitle').textContent = `${u.nama} · ${u.role}`;
-      document.getElementById('topbar-title').textContent = u.role === 'Super Admin' ? 'Jadwal Shift' : 'Beranda';
-      renderNavigation();
-      renderActivePage();
-    }
-
-    function logout() {
-      state.currentUser = null;
-      document.getElementById('login-identifier').value = '';
-      document.getElementById('login-password').value = '';
-      document.getElementById('app-view').classList.add('hidden');
-      document.getElementById('login-view').classList.remove('hidden');
-    }
-
-    function renderNavigation() {
-      const sideNav = document.getElementById('sidebar-nav');
-      const mobNav = document.getElementById('mobile-bottom-nav-items');
-      const isAdmin = state.currentUser.role === 'Super Admin';
-
-      const menus = isAdmin
-        ? [
-            { id: 'data-karyawan', label: 'Data Karyawan', shortLabel: 'Karyawan', icon: 'users' },
-            { id: 'rekap-absensi', label: 'Rekap Absensi', shortLabel: 'Rekap', icon: 'calendar-check' },
-            { id: 'jadwal-shift-admin', label: 'Jadwal Shift', shortLabel: 'Shift', icon: 'calendar' }
-          ]
-        : [
-            { id: 'beranda', label: 'Beranda', shortLabel: 'Beranda', icon: 'home' },
-            { id: 'jadwal-shift-user', label: 'Jadwal Shift', shortLabel: 'Jadwal', icon: 'calendar' },
-            { id: 'informasi-gaji', label: 'Informasi Gaji', shortLabel: 'Gaji', icon: 'credit-card' }
-          ];
-
-      sideNav.innerHTML = menus.map(m => {
-        const active = state.activePage === m.id;
-        return `
-          <button onclick="navigateTo('${m.id}', '${m.label}')"
-            class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition cursor-pointer ${
-              active ? 'bg-amberbrand-500/20 text-amberbrand-400 border border-amberbrand-500/30' : 'text-slate-300 hover:bg-white/5 hover:text-white'
-            }">
-            <i data-lucide="${m.icon}" class="w-4 h-4 ${active ? 'text-amberbrand-400' : 'text-slate-400'}"></i>
-            <span>${m.label}</span>
-          </button>
-        `;
-      }).join('');
-
-      mobNav.innerHTML = menus.map(m => {
-        const active = state.activePage === m.id;
-        return `
-          <button onclick="navigateTo('${m.id}', '${m.label}')"
-            class="flex flex-col items-center justify-center gap-1 text-[11px] font-bold transition relative ${
-              active ? 'text-navy-900' : 'text-slate-400 hover:text-slate-600'
-            }">
-            ${active ? '<span class="absolute top-0 w-10 h-1 rounded-b-full bg-amberbrand-500"></span>' : ''}
-            <i data-lucide="${m.icon}" class="w-5 h-5 ${active ? 'text-amberbrand-600' : 'text-slate-400'}"></i>
-            <span>${m.shortLabel}</span>
-          </button>
-        `;
-      }).join('');
-
-      lucide.createIcons();
-    }
-
-    function navigateTo(pageId, title) {
-      state.activePage = pageId;
-      document.getElementById('topbar-title').textContent = title;
-      renderNavigation();
-      renderActivePage();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-
-    function renderActivePage() {
-      const main = document.getElementById('main-content');
-      switch (state.activePage) {
-        case 'beranda':
-          main.innerHTML = renderKaryawanBeranda();
-          startLiveClock();
-          break;
-        case 'jadwal-shift-user':
-          main.innerHTML = renderKaryawanShiftPage();
-          break;
-        case 'informasi-gaji':
-          main.innerHTML = renderKaryawanGajiPage();
-          break;
-        case 'data-karyawan':
-          main.innerHTML = renderAdminDataKaryawan();
-          break;
-        case 'jadwal-shift-admin':
-          main.innerHTML = renderAdminJadwalShift();
-          break;
-        case 'rekap-absensi':
-          main.innerHTML = renderAdminRekapAbsensi();
-          break;
-      }
-      lucide.createIcons();
-    }
-
-    // ==========================================
-    // HALAMAN KARYAWAN
-    // ==========================================
-    let clockInterval = null;
-    function startLiveClock() {
-      if (clockInterval) clearInterval(clockInterval);
-      const update = () => {
-        const el = document.getElementById('live-clock-wib');
-        if (!el) return;
-        const now = new Date();
-        el.textContent = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')} WIB`;
-      };
-      update();
-      clockInterval = setInterval(update, 1000);
-    }
-
-    function renderKaryawanBeranda() {
-      const u = state.currentUser;
-      const firstName = u.nama.split(' ')[0];
-      const myToday = state.todayAttendance.find(a => a.user_id === u.id) || {};
-      const hasIn = Boolean(myToday.clock_in);
-      const hasOut = Boolean(myToday.clock_out && myToday.clock_out !== '—');
-
-      const today = new Date();
-      const curY = YEAR_OPTIONS.includes(today.getFullYear()) ? today.getFullYear() : 2026;
-      const curM = today.getMonth();
-      const curD = today.getDate();
-
-      const monthSched = getUserMonthSchedule(u.id, u.lokasi, curY, curM);
-      const todayShiftName = monthSched[curD] || 'Morning';
-      const todayShiftCfg = SHIFT_CONFIG[todayShiftName] || SHIFT_CONFIG['Morning'];
-
-      const daysInMonth = getDaysInMonthList(curY, curM);
-      const upcoming7Days = [];
-      for (let offset = 0; offset < 7; offset++) {
-        const idx = curD - 1 + offset;
-        if (idx < daysInMonth.length) upcoming7Days.push(daysInMonth[idx]);
-      }
-
-      return `
-        <div class="mb-5 sm:mb-6">
-          <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Halo, ${firstName}</h2>
-          <p class="text-slate-500 text-xs sm:text-sm mt-0.5">${getFormattedDateID()}</p>
-        </div>
-
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6">
-          <!-- Absensi Hari Ini -->
-          <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 flex flex-col justify-between shadow-2xs">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="flex items-center gap-2 text-slate-900 font-bold text-sm sm:text-base">
-                <i data-lucide="clock" class="w-5 h-5 text-amberbrand-500"></i>
-                <span>Absensi Hari Ini</span>
-              </div>
-              <div class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl border text-[11px] sm:text-xs font-extrabold ${todayShiftCfg.badge}">
-                <span>Shift: ${todayShiftName}</span>
-                ${todayShiftCfg.short ? `<span class="opacity-80">(${todayShiftCfg.short})</span>` : ''}
-              </div>
-            </div>
-
-            <div class="text-center my-5 sm:my-6">
-              <div id="live-clock-wib" class="text-4xl sm:text-5xl font-extrabold text-slate-900 tracking-tight">14:42 WIB</div>
-              <div class="mt-2.5 inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-bold ${
-                hasIn ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-700 border border-amber-200'
-              }">
-                <i data-lucide="${hasIn ? 'check-circle-2' : 'clock'}" class="w-3.5 h-3.5"></i>
-                <span>${hasOut ? 'Sudah Clock Out' : (hasIn ? `Sudah Clock In (${myToday.status_hadir || 'Hadir'})` : 'Belum Clock In')}</span>
-              </div>
-
-              <div class="grid grid-cols-2 divide-x divide-slate-200 mt-5 pt-4 border-t border-slate-100">
-                <div>
-                  <div class="text-xs text-slate-500 font-medium">Clock In</div>
-                  <div class="text-base sm:text-lg font-extrabold text-slate-900 mt-0.5">${myToday.clock_in || '—'}</div>
-                </div>
-                <div>
-                  <div class="text-xs text-slate-500 font-medium">Clock Out</div>
-                  <div class="text-base sm:text-lg font-extrabold text-slate-900 mt-0.5">${myToday.clock_out || '—'}</div>
-                </div>
-              </div>
-            </div>
-
-            <div class="grid grid-cols-2 gap-3">
-              <button onclick="doClock('in', '${todayShiftName}')" ${hasIn ? 'disabled' : ''}
-                class="py-3.5 px-4 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition ${
-                  hasIn ? 'bg-slate-100 text-slate-400 cursor-not-allowed' : 'bg-amberbrand-500 hover:bg-amberbrand-400 active:scale-[0.98] text-navy-950 cursor-pointer shadow-xs'
-                }">
-                <i data-lucide="check" class="w-4 h-4"></i><span>Clock In</span>
-              </button>
-              <button onclick="doClock('out', '${todayShiftName}')" ${(!hasIn || hasOut) ? 'disabled' : ''}
-                class="py-3.5 px-4 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition ${
-                  (!hasIn || hasOut) ? 'bg-slate-100 text-slate-400 cursor-not-allowed' : 'bg-amberbrand-500 hover:bg-amberbrand-400 active:scale-[0.98] text-navy-950 cursor-pointer shadow-xs'
-                }">
-                <i data-lucide="log-out" class="w-4 h-4"></i><span>Clock Out</span>
-              </button>
-            </div>
-          </div>
-
-          <!-- Informasi Karyawan -->
-          <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-2xs">
-            <div class="flex items-center gap-2 text-slate-900 font-bold text-sm sm:text-base mb-4 sm:mb-5">
-              <i data-lucide="user" class="w-5 h-5 text-amberbrand-500"></i>
-              <span>Informasi Karyawan</span>
-            </div>
-            <div class="flex items-center gap-3.5 pb-4 border-b border-slate-100">
-              <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-amber-100 text-amber-800 font-extrabold text-base sm:text-lg flex items-center justify-center shrink-0">${getInitials(u.nama)}</div>
-              <div class="min-w-0">
-                <div class="text-base sm:text-lg font-extrabold text-slate-900 truncate">${u.nama}</div>
-                <div class="text-xs sm:text-sm text-slate-500 font-medium">${u.id}</div>
-              </div>
-            </div>
-            <div class="divide-y divide-slate-100 text-sm mt-1">
-              <div class="py-3 flex items-center gap-3 text-slate-700"><i data-lucide="briefcase" class="w-4 h-4 text-slate-400 shrink-0"></i><span class="font-medium">${u.jabatan}</span></div>
-              <div class="py-3 flex items-center gap-3 text-slate-700"><i data-lucide="map-pin" class="w-4 h-4 text-slate-400 shrink-0"></i><span class="font-medium">${u.lokasi}</span></div>
-              <div class="py-3 flex items-center gap-3 text-emerald-700 font-bold"><i data-lucide="badge-check" class="w-4 h-4 text-emerald-600 shrink-0"></i><span>Karyawan ${u.status}</span></div>
-            </div>
-          </div>
-
-          <!-- Jadwal Shift Terdekat -->
-          <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-2xs">
-            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-              <div class="flex items-center gap-2 text-slate-900 font-bold text-sm sm:text-base">
-                <i data-lucide="calendar" class="w-5 h-5 text-amberbrand-500"></i>
-                <span>Jadwal Shift (${MONTH_NAMES[curM]} ${curY})</span>
-              </div>
-              <button onclick="navigateTo('jadwal-shift-user', 'Jadwal Shift')" class="text-xs font-bold text-amberbrand-600 hover:underline cursor-pointer">
-                Lihat 1 Bulan Penuh →
-              </button>
-            </div>
-            <div class="divide-y divide-slate-100 text-xs sm:text-sm">
-              ${upcoming7Days.map(d => {
-                const sName = monthSched[d.day] || 'Libur';
-                const sCfg = SHIFT_CONFIG[sName] || SHIFT_CONFIG['Libur'];
-                const isToday = d.day === curD;
-                return `
-                  <div class="py-3 flex items-center justify-between gap-2 ${isToday ? 'bg-amber-50/80 -mx-2 px-2.5 rounded-xl' : ''}">
-                    <div class="flex items-center gap-1.5 min-w-[115px] sm:w-40">
-                      <span class="font-bold text-slate-800">${d.dayFull}, ${d.day} ${MONTH_NAMES[curM].slice(0,3)}</span>
-                      ${isToday ? '<span class="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-amberbrand-500 text-navy-950">Hari Ini</span>' : ''}
-                    </div>
-                    <span class="px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-bold ${sCfg.badge}">${sName}</span>
-                    <span class="text-slate-700 font-medium text-right whitespace-nowrap">${sCfg.full}</span>
-                  </div>
-                `;
-              }).join('')}
-            </div>
-          </div>
-
-          <!-- Informasi Gaji -->
-          <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 flex flex-col justify-between shadow-2xs">
-            <div>
-              <div class="flex items-center gap-2 text-slate-900 font-bold text-sm sm:text-base mb-4">
-                <i data-lucide="credit-card" class="w-5 h-5 text-amberbrand-500"></i>
-                <span>Informasi Gaji</span>
-              </div>
-              <div class="p-4 rounded-xl border border-slate-200/80 bg-slate-50/50">
-                <div class="flex items-center justify-between">
-                  <span class="text-xs sm:text-sm font-bold text-slate-800">${MONTH_NAMES[curM]} ${curY}</span>
-                  <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                    <i data-lucide="check-circle-2" class="w-3 h-3"></i> Aktif
-                  </span>
-                </div>
-                <div class="text-xs text-slate-500 mt-3">Gaji Pokok</div>
-                <div class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-0.5">${formatRupiah(u.gaji_pokok)}</div>
-              </div>
-            </div>
-            <button onclick="openPayslipModal()" class="mt-4 w-full py-3.5 px-4 rounded-xl bg-amberbrand-500 hover:bg-amberbrand-400 active:scale-[0.98] text-navy-950 font-bold text-sm flex items-center justify-center gap-2 transition cursor-pointer">
-              <i data-lucide="file-text" class="w-4 h-4"></i><span>Lihat Slip Gaji</span>
-            </button>
-          </div>
-        </div>
-      `;
-    }
-
-    async function doClock(type, shiftName) {
-      const now = new Date();
-      const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')} WIB`;
-      const u = state.currentUser;
-      const todayStr = getTodayISO();
-      const dayKey = getTodayDayKey();
-
-      try {
-        const res = await callApi({
-          action: 'clock',
-          userId: u.id,
-          nama: u.nama,
-          lokasi: u.lokasi,
-          tanggal: todayStr,
-          timeStr,
-          dayKey,
-          shiftName,
-          type
-        });
-
-        if (res.status === 'ok') {
-          let rec = state.todayAttendance.find(a => a.user_id === u.id);
-          if (!rec) {
-            rec = { user_id: u.id, nama: u.nama, lokasi: u.lokasi, tanggal: todayStr, shift_hari_ini: shiftName, clock_in: '', clock_out: '', status_hadir: res.statusHadir || 'Hadir' };
-            state.todayAttendance.push(rec);
-          }
-          if (type === 'in') {
-            rec.clock_in = timeStr;
-            rec.status_hadir = res.statusHadir || 'Hadir';
-          }
-          if (type === 'out') rec.clock_out = timeStr;
-          showToast(res.message);
-          renderActivePage();
-        } else {
-          showToast(res.message, true);
-        }
-      } catch (err) {
-        showToast(err.message, true);
-      }
-    }
-
-    function renderKaryawanShiftPage() {
-      const u = state.currentUser;
-      const days = getDaysInMonthList(state.shiftYear, state.shiftMonth);
-      const monthSched = getUserMonthSchedule(u.id, u.lokasi, state.shiftYear, state.shiftMonth);
-      const todayISO = getTodayISO();
-
-      return `
-        <div class="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
-            <div>
-              <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">Jadwal Shift Bulanan</h2>
-              <p class="text-xs sm:text-sm text-slate-500 mt-0.5">${u.lokasi} · ${days.length} Hari Kalender</p>
-            </div>
-            <div class="flex items-center gap-2">
-              <select onchange="state.shiftMonth=Number(this.value); renderActivePage();"
-                class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-sm font-bold text-slate-800">
-                ${MONTH_NAMES.map((m, idx) => `<option value="${idx}" ${state.shiftMonth===idx?'selected':''}>${m}</option>`).join('')}
-              </select>
-              <select onchange="state.shiftYear=Number(this.value); renderActivePage();"
-                class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-sm font-bold text-slate-800">
-                ${YEAR_OPTIONS.map(y => `<option value="${y}" ${state.shiftYear===y?'selected':''}>${y}</option>`).join('')}
-              </select>
-            </div>
-          </div>
-          <div class="divide-y divide-slate-100">
-            ${days.map(d => {
-              const sName = monthSched[d.day] || 'Libur';
-              const sCfg = SHIFT_CONFIG[sName] || SHIFT_CONFIG['Libur'];
-              const isToday = d.iso === todayISO;
-              return `
-                <div class="py-3 flex items-center justify-between gap-2 text-xs sm:text-sm ${isToday ? 'bg-amber-50/80 -mx-2.5 px-2.5 rounded-xl' : ''}">
-                  <div class="flex items-center gap-2">
-                    <span class="w-7 h-7 rounded-lg ${isToday ? 'bg-amberbrand-500 text-navy-950' : 'bg-slate-100 text-slate-700'} font-extrabold text-xs flex items-center justify-center shrink-0">${d.day}</span>
-                    <span class="font-bold text-slate-800">${d.dayFull}</span>
-                    ${isToday ? '<span class="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-amberbrand-500 text-navy-950">Hari Ini</span>' : ''}
-                  </div>
-                  <span class="px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-bold ${sCfg.badge}">${sName}</span>
-                  <span class="text-slate
+        <div class="flex items-center gap-2.
