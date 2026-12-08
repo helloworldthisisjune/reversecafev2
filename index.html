@@ -170,8 +170,11 @@
 
     <div class="flex-1 flex flex-col min-w-0">
       <header class="hidden lg:flex bg-white border-b border-slate-200/80 px-8 h-16 items-center justify-between sticky top-0 z-20">
-        <h1 id="topbar-title" class="text-lg font-bold text-slate-900">Jadwal Shift</h1>
+        <h1 id="topbar-title" class="text-lg font-bold text-slate-900">Data Karyawan</h1>
         <div class="flex items-center gap-3">
+          <button onclick="manualRefreshData()" title="Sinkronkan Data Terbaru" class="p-2 rounded-xl border border-slate-200 text-slate-600 hover:text-amberbrand-600 hover:bg-amber-50 transition cursor-pointer">
+            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+          </button>
           <div id="user-avatar-badge" class="w-9 h-9 rounded-full bg-amber-100 text-amber-800 font-bold text-xs flex items-center justify-center">AD</div>
           <div class="text-left">
             <div id="topbar-user-name" class="text-sm font-bold text-slate-900 leading-tight">Super Admin</div>
@@ -417,6 +420,14 @@
         const generated = {};
         days.forEach(item => { generated[item.iso] = getDefaultPatternShift(lokasi, item.dow); });
         state.schedulesByMonth[mKey][userId] = generated;
+      } else {
+        // Lengkapi tanggal jika hanya sebagian hari tersimpan
+        const days = getDaysInMonthList(year, monthIndex);
+        days.forEach(item => {
+          if (!state.schedulesByMonth[mKey][userId][item.iso]) {
+            state.schedulesByMonth[mKey][userId][item.iso] = getDefaultPatternShift(lokasi, item.dow);
+          }
+        });
       }
       return state.schedulesByMonth[mKey][userId];
     }
@@ -488,9 +499,24 @@
         state.publishedMonths = res.publishedMonths || {};
         state.attendance = res.attendance || [];
         state.payroll = res.payroll || [];
+        if (state.currentUser) {
+          const freshMe = state.users.find(u => u.id === state.currentUser.id);
+          if (freshMe) state.currentUser = freshMe;
+        }
         if (!state.selectedProrataUserId && state.payroll.length > 0) {
           state.selectedProrataUserId = state.payroll[0].user_id;
         }
+      }
+    }
+
+    async function manualRefreshData() {
+      showToast('Menyinkronkan data terbaru...');
+      try {
+        await loadAllData();
+        renderActivePage();
+        showToast('Data berhasil disinkronkan!');
+      } catch (e) {
+        showToast(e.message, true);
       }
     }
 
@@ -511,6 +537,7 @@
 
     function logout() {
       state.currentUser = null;
+      state.isEditingShift = false;
       document.getElementById('login-identifier').value = '';
       document.getElementById('login-password').value = '';
       document.getElementById('app-view').classList.add('hidden');
@@ -562,12 +589,17 @@
       lucide.createIcons();
     }
 
-    function navigateTo(pageId, title) {
+    async function navigateTo(pageId, title) {
       state.activePage = pageId;
+      state.isEditingShift = false;
       document.getElementById('topbar-title').textContent = title;
       renderNavigation();
       renderActivePage();
       window.scrollTo({ top: 0, behavior: 'smooth' });
+      try {
+        await loadAllData();
+        renderActivePage();
+      } catch (e) {}
     }
 
     function renderActivePage() {
@@ -621,9 +653,14 @@
       }
 
       return `
-        <div class="mb-5 sm:mb-6">
-          <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Halo, ${firstName}</h2>
-          <p class="text-slate-500 text-xs sm:text-sm mt-0.5">${getFormattedDateID()}</p>
+        <div class="mb-5 sm:mb-6 flex items-center justify-between gap-3">
+          <div>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Halo, ${firstName}</h2>
+            <p class="text-slate-500 text-xs sm:text-sm mt-0.5">${getFormattedDateID()}</p>
+          </div>
+          <button onclick="manualRefreshData()" class="lg:hidden px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-700 text-xs font-bold flex items-center gap-1.5">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-amberbrand-600"></i><span>Sync</span>
+          </button>
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6">
@@ -767,6 +804,16 @@
       }
     }
 
+    async function changeUserShiftPeriod(newMonth, newYear) {
+      state.shiftMonth = newMonth;
+      state.shiftYear = newYear;
+      renderActivePage();
+      try {
+        await loadAllData();
+        renderActivePage();
+      } catch (e) {}
+    }
+
     function renderKaryawanShiftPage() {
       const u = state.currentUser;
       const days = getDaysInMonthList(state.shiftYear, state.shiftMonth);
@@ -781,10 +828,10 @@
               <p class="text-xs sm:text-sm text-slate-500 mt-0.5">${u.lokasi} · ${days.length} Hari Kalender</p>
             </div>
             <div class="flex items-center gap-2">
-              <select onchange="state.shiftMonth=Number(this.value); renderActivePage();" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-sm font-bold text-slate-800">
+              <select onchange="changeUserShiftPeriod(Number(this.value), state.shiftYear);" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-sm font-bold text-slate-800">
                 ${MONTH_NAMES.map((m, idx) => `<option value="${idx}" ${state.shiftMonth===idx?'selected':''}>${m}</option>`).join('')}
               </select>
-              <select onchange="state.shiftYear=Number(this.value); renderActivePage();" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-sm font-bold text-slate-800">
+              <select onchange="changeUserShiftPeriod(state.shiftMonth, Number(this.value));" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-sm font-bold text-slate-800">
                 ${YEAR_OPTIONS.map(y => `<option value="${y}" ${state.shiftYear===y?'selected':''}>${y}</option>`).join('')}
               </select>
             </div>
@@ -1089,6 +1136,15 @@
       }
     }
 
+    async function toggleEditShiftMode() {
+      if (state.isEditingShift) {
+        await publishMonthSchedules();
+      } else {
+        state.isEditingShift = true;
+        renderActivePage();
+      }
+    }
+
     function renderAdminJadwalShift() {
       const mKey = getMonthKey(state.shiftYear, state.shiftMonth);
       const isPub = Boolean(state.publishedMonths[mKey]);
@@ -1110,12 +1166,12 @@
         <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 mb-5 sm:mb-6">
           <div>
             <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Jadwal Shift Bulanan</h2>
-            <p class="text-slate-500 text-xs sm:text-sm mt-1">Atur jadwal per bulan & tahun (2026–2028). Tersinkronisasi ke sheet Schedules_Monthly.</p>
+            <p class="text-slate-500 text-xs sm:text-sm mt-1">Atur jadwal per bulan & tahun (2026–2028). Tersinkronisasi langsung ke akun karyawan.</p>
           </div>
           <div class="grid grid-cols-2 sm:flex items-center gap-2.5 sm:gap-3">
-            <button onclick="state.isEditingShift = !state.isEditingShift; renderActivePage();"
+            <button onclick="toggleEditShiftMode()"
               class="justify-center px-3.5 sm:px-4 py-2.5 rounded-xl border ${state.isEditingShift ? 'border-amberbrand-500 bg-amber-50 text-amber-900' : 'border-slate-200 bg-white text-slate-800'} font-bold text-xs sm:text-sm flex items-center gap-2 cursor-pointer">
-              <i data-lucide="pencil" class="w-4 h-4"></i><span>${state.isEditingShift ? 'Selesai Edit' : 'Edit Jadwal'}</span>
+              <i data-lucide="${state.isEditingShift ? 'check' : 'pencil'}" class="w-4 h-4"></i><span>${state.isEditingShift ? 'Selesai & Simpan' : 'Edit Jadwal'}</span>
             </button>
             <button onclick="publishMonthSchedules()"
               class="justify-center px-3.5 sm:px-5 py-2.5 rounded-xl bg-amberbrand-500 hover:bg-amberbrand-400 text-navy-950 font-bold text-xs sm:text-sm flex items-center gap-2 cursor-pointer">
@@ -1161,7 +1217,7 @@
           </div>
         </div>
 
-        ${state.isEditingShift ? `<div class="mb-3 text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200 px-4 py-2.5 rounded-xl">Mode Edit Aktif (${MONTH_NAMES[state.shiftMonth]} ${state.shiftYear}): Ketuk kotak tanggal untuk mengganti shift, lalu tekan <b>Publikasikan</b>.</div>` : ''}
+        ${state.isEditingShift ? `<div class="mb-3 text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200 px-4 py-2.5 rounded-xl">Mode Edit Aktif (${MONTH_NAMES[state.shiftMonth]} ${state.shiftYear}): Ketuk kotak tanggal untuk mengganti shift, lalu tekan <b>Selesai & Simpan</b> atau <b>Publikasikan</b>.</div>` : ''}
 
         <div class="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-5 overflow-x-auto">
           ${staffAtLoc.length === 0 ? `<div class="py-10 text-center text-sm text-slate-500">Belum ada karyawan di lokasi ini. Tambahkan di menu <b>Data Karyawan</b>.</div>` : `
@@ -1232,17 +1288,19 @@
         allDays.forEach(d => { obj[d.iso] = getDefaultPatternShift(emp.lokasi, d.dow); });
         state.schedulesByMonth[mKey][emp.id] = obj;
       });
-      showToast(`Pola jadwal ${MONTH_NAMES[state.shiftMonth]} ${state.shiftYear} berhasil diisi otomatis!`);
+      showToast(`Pola jadwal ${MONTH_NAMES[state.shiftMonth]} ${state.shiftYear} berhasil diisi otomatis! Klik Publikasikan untuk menyimpan.`);
       renderActivePage();
     }
 
     async function publishMonthSchedules() {
       const mKey = getMonthKey(state.shiftYear, state.shiftMonth);
       const periodLabel = `${MONTH_NAMES[state.shiftMonth]} ${state.shiftYear}`;
+
       state.users.filter(u => u.role === 'Karyawan').forEach(emp => {
         getUserMonthScheduleByISO(emp.id, emp.lokasi, state.shiftYear, state.shiftMonth);
       });
 
+      showToast('Menyimpan & menyinkronkan jadwal...');
       try {
         const res = await callApi({
           action: 'saveMonthSchedules',
@@ -1252,6 +1310,7 @@
           isPublished: true
         });
         if (res.status === 'ok') {
+          await loadAllData();
           state.publishedMonths[mKey] = true;
           state.isEditingShift = false;
           showToast(res.message);
