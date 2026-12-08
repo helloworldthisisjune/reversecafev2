@@ -338,7 +338,6 @@
     const YEAR_OPTIONS = [2026, 2027, 2028];
     const DAY_SHORT_NAMES = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
     const DAY_FULL_NAMES = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
-    const DAY_KEYS = ['min', 'sen', 'sel', 'rab', 'kam', 'jum', 'sab'];
 
     const nowObj = new Date();
     const defaultYear = YEAR_OPTIONS.includes(nowObj.getFullYear()) ? nowObj.getFullYear() : 2026;
@@ -349,17 +348,16 @@
       currentUser: null,
       activePage: 'beranda',
       users: [],
+      schedulesByMonth: {},
+      publishedMonths: {},
       attendance: [],
-      todayAttendance: [],
-      shifts: [],
-      monthlyScheduleMap: {},
       payroll: [],
       empSearch: '',
       empLocation: 'Semua Lokasi',
       shiftMonth: defaultMonth,
       shiftYear: defaultYear,
       shiftWeekFilter: 'all',
-      shiftLocation: 'Reverse Café · Blok M',
+      shiftLocation: 'Semua Lokasi',
       isEditingShift: false,
       recapTab: 'kehadiran',
       recapMonth: defaultMonth,
@@ -377,12 +375,12 @@
       });
       const rawText = await res.text();
       if (!rawText || !rawText.trim()) {
-        throw new Error("Server Apps Script mengembalikan respons kosong. Pastikan Web App di-deploy dengan akses 'Anyone'.");
+        throw new Error("Server mengembalikan respons kosong. Pastikan Web App di-deploy dengan akses 'Anyone'.");
       }
       try {
         return JSON.parse(rawText);
       } catch (e) {
-        throw new Error("Respons server bukan JSON valid (pastikan izin akses Web App adalah 'Anyone').");
+        throw new Error("Respons server bukan JSON valid. Cek deployment Apps Script.");
       }
     }
 
@@ -398,7 +396,6 @@
           day: d, dow,
           dayShort: DAY_SHORT_NAMES[dow],
           dayFull: DAY_FULL_NAMES[dow],
-          dayKey: DAY_KEYS[dow],
           iso: `${year}-${String(monthIndex + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`
         });
       }
@@ -412,26 +409,16 @@
       return cafePattern[dow] || 'Morning';
     }
 
-    function getUserMonthSchedule(userId, lokasi, year, monthIndex) {
+    function getUserMonthScheduleByISO(userId, lokasi, year, monthIndex) {
       const mKey = getMonthKey(year, monthIndex);
-      if (!state.monthlyScheduleMap[mKey]) state.monthlyScheduleMap[mKey] = {};
-      if (!state.monthlyScheduleMap[mKey][userId]) {
-        const exactRow = state.shifts.find(s => s.user_id === userId && String(s.minggu_key) === mKey);
-        if (exactRow && exactRow.schedule_json) {
-          try {
-            state.monthlyScheduleMap[mKey][userId] = JSON.parse(exactRow.schedule_json);
-            return state.monthlyScheduleMap[mKey][userId];
-          } catch (e) {}
-        }
-        const weeklyRow = exactRow || state.shifts.find(s => s.user_id === userId);
+      if (!state.schedulesByMonth[mKey]) state.schedulesByMonth[mKey] = {};
+      if (!state.schedulesByMonth[mKey][userId]) {
         const days = getDaysInMonthList(year, monthIndex);
         const generated = {};
-        days.forEach(item => {
-          generated[item.day] = (weeklyRow && weeklyRow[item.dayKey]) ? weeklyRow[item.dayKey] : getDefaultPatternShift(lokasi, item.dow);
-        });
-        state.monthlyScheduleMap[mKey][userId] = generated;
+        days.forEach(item => { generated[item.iso] = getDefaultPatternShift(lokasi, item.dow); });
+        state.schedulesByMonth[mKey][userId] = generated;
       }
-      return state.monthlyScheduleMap[mKey][userId];
+      return state.schedulesByMonth[mKey][userId];
     }
 
     function formatRupiah(num) { return 'Rp' + Number(num || 0).toLocaleString('id-ID'); }
@@ -443,7 +430,6 @@
     function getFormattedDateID() {
       return new Intl.DateTimeFormat('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date());
     }
-    function getTodayDayKey() { return DAY_KEYS[new Date().getDay()]; }
     function getShiftBadgeClass(shift) { return (SHIFT_CONFIG[shift] || SHIFT_CONFIG['Libur']).badge; }
 
     function showToast(msg, isError = false) {
@@ -479,8 +465,8 @@
 
         if (res.status === 'ok') {
           state.currentUser = res.user;
-          state.activePage = res.user.role === 'Super Admin' ? 'jadwal-shift-admin' : 'beranda';
-          await loadDashboardData();
+          state.activePage = res.user.role === 'Super Admin' ? 'data-karyawan' : 'beranda';
+          await loadAllData();
           enterApp();
         } else {
           showToast(res.message || 'Login gagal', true);
@@ -494,18 +480,13 @@
       }
     });
 
-    async function loadDashboardData() {
-      const res = await callApi({
-        action: 'getDashboard',
-        userId: state.currentUser.id,
-        role: state.currentUser.role,
-        todayStr: getTodayISO()
-      });
+    async function loadAllData() {
+      const res = await callApi({ action: 'getAllData' });
       if (res.status === 'ok') {
         state.users = res.users || [];
+        state.schedulesByMonth = res.schedulesByMonth || {};
+        state.publishedMonths = res.publishedMonths || {};
         state.attendance = res.attendance || [];
-        state.todayAttendance = res.todayAttendance || [];
-        state.shifts = res.shifts || [];
         state.payroll = res.payroll || [];
         if (!state.selectedProrataUserId && state.payroll.length > 0) {
           state.selectedProrataUserId = state.payroll[0].user_id;
@@ -523,7 +504,7 @@
       document.getElementById('topbar-user-name').textContent = u.nama;
       document.getElementById('topbar-user-role').textContent = u.role;
       document.getElementById('mobile-header-subtitle').textContent = `${u.nama} · ${u.role}`;
-      document.getElementById('topbar-title').textContent = u.role === 'Super Admin' ? 'Jadwal Shift' : 'Beranda';
+      document.getElementById('topbar-title').textContent = u.role === 'Super Admin' ? 'Data Karyawan' : 'Beranda';
       renderNavigation();
       renderActivePage();
     }
@@ -618,7 +599,8 @@
     function renderKaryawanBeranda() {
       const u = state.currentUser;
       const firstName = u.nama.split(' ')[0];
-      const myToday = state.todayAttendance.find(a => a.user_id === u.id) || {};
+      const todayISO = getTodayISO();
+      const myToday = state.attendance.find(a => a.user_id === u.id && String(a.tanggal) === todayISO) || {};
       const hasIn = Boolean(myToday.clock_in);
       const hasOut = Boolean(myToday.clock_out && myToday.clock_out !== '—');
 
@@ -627,8 +609,8 @@
       const curM = today.getMonth();
       const curD = today.getDate();
 
-      const monthSched = getUserMonthSchedule(u.id, u.lokasi, curY, curM);
-      const todayShiftName = monthSched[curD] || 'Morning';
+      const monthSched = getUserMonthScheduleByISO(u.id, u.lokasi, curY, curM);
+      const todayShiftName = monthSched[todayISO] || 'Morning';
       const todayShiftCfg = SHIFT_CONFIG[todayShiftName] || SHIFT_CONFIG['Morning'];
 
       const daysInMonth = getDaysInMonthList(curY, curM);
@@ -725,9 +707,9 @@
             </div>
             <div class="divide-y divide-slate-100 text-xs sm:text-sm">
               ${upcoming7Days.map(d => {
-                const sName = monthSched[d.day] || 'Libur';
+                const sName = monthSched[d.iso] || 'Libur';
                 const sCfg = SHIFT_CONFIG[sName] || SHIFT_CONFIG['Libur'];
-                const isToday = d.day === curD;
+                const isToday = d.iso === todayISO;
                 return `
                   <div class="py-3 flex items-center justify-between gap-2 ${isToday ? 'bg-amber-50/80 -mx-2 px-2.5 rounded-xl' : ''}">
                     <div class="flex items-center gap-1.5 min-w-[115px] sm:w-40">
@@ -770,18 +752,11 @@
       const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')} WIB`;
       const u = state.currentUser;
       const todayStr = getTodayISO();
-      const dayKey = getTodayDayKey();
 
       try {
-        const res = await callApi({ action: 'clock', userId: u.id, nama: u.nama, lokasi: u.lokasi, tanggal: todayStr, timeStr, dayKey, shiftName, type });
+        const res = await callApi({ action: 'clock', userId: u.id, nama: u.nama, lokasi: u.lokasi, tanggal: todayStr, timeStr, shiftName, type });
         if (res.status === 'ok') {
-          let rec = state.todayAttendance.find(a => a.user_id === u.id);
-          if (!rec) {
-            rec = { user_id: u.id, nama: u.nama, lokasi: u.lokasi, tanggal: todayStr, shift_hari_ini: shiftName, clock_in: '', clock_out: '', status_hadir: res.statusHadir || 'Hadir' };
-            state.todayAttendance.push(rec);
-          }
-          if (type === 'in') { rec.clock_in = timeStr; rec.status_hadir = res.statusHadir || 'Hadir'; }
-          if (type === 'out') rec.clock_out = timeStr;
+          await loadAllData();
           showToast(res.message);
           renderActivePage();
         } else {
@@ -795,7 +770,7 @@
     function renderKaryawanShiftPage() {
       const u = state.currentUser;
       const days = getDaysInMonthList(state.shiftYear, state.shiftMonth);
-      const monthSched = getUserMonthSchedule(u.id, u.lokasi, state.shiftYear, state.shiftMonth);
+      const monthSched = getUserMonthScheduleByISO(u.id, u.lokasi, state.shiftYear, state.shiftMonth);
       const todayISO = getTodayISO();
 
       return `
@@ -816,7 +791,7 @@
           </div>
           <div class="divide-y divide-slate-100">
             ${days.map(d => {
-              const sName = monthSched[d.day] || 'Libur';
+              const sName = monthSched[d.iso] || 'Libur';
               const sCfg = SHIFT_CONFIG[sName] || SHIFT_CONFIG['Libur'];
               const isToday = d.iso === todayISO;
               return `
@@ -875,9 +850,9 @@
 
     function renderAdminDataKaryawan() {
       const filteredList = state.users.filter(u => {
-        const matchText = u.nama.toLowerCase().includes(state.empSearch.toLowerCase()) ||
-                          u.id.toLowerCase().includes(state.empSearch.toLowerCase()) ||
-                          (u.jabatan || '').toLowerCase().includes(state.empSearch.toLowerCase());
+        const matchText = String(u.nama || '').toLowerCase().includes(state.empSearch.toLowerCase()) ||
+                          String(u.id || '').toLowerCase().includes(state.empSearch.toLowerCase()) ||
+                          String(u.jabatan || '').toLowerCase().includes(state.empSearch.toLowerCase());
         const matchLoc = state.empLocation === 'Semua Lokasi' || u.lokasi === state.empLocation;
         return matchText && matchLoc;
       });
@@ -1071,9 +1046,14 @@
 
       btn.disabled = true; btn.textContent = 'Menyimpan...';
       try {
-        const res = await callApi({ action: 'saveEmployee', isNew, employee: empObj });
+        const res = await callApi({
+          action: 'saveEmployee',
+          isNew,
+          periodeLabel: `${MONTH_NAMES[state.recapMonth]} ${state.recapYear}`,
+          employee: empObj
+        });
         if (res.status === 'ok') {
-          await loadDashboardData();
+          await loadAllData();
           closeEmployeeDrawer();
           showToast(res.message);
           renderActivePage();
@@ -1097,7 +1077,7 @@
       try {
         const res = await callApi({ action: 'deleteEmployee', userId: state.editingEmpId });
         if (res.status === 'ok') {
-          await loadDashboardData();
+          await loadAllData();
           closeEmployeeDrawer();
           showToast(res.message);
           renderActivePage();
@@ -1110,6 +1090,8 @@
     }
 
     function renderAdminJadwalShift() {
+      const mKey = getMonthKey(state.shiftYear, state.shiftMonth);
+      const isPub = Boolean(state.publishedMonths[mKey]);
       const allDays = getDaysInMonthList(state.shiftYear, state.shiftMonth);
       const filteredDays = allDays.filter(d => {
         if (state.shiftWeekFilter === 'w1') return d.day >= 1 && d.day <= 7;
@@ -1128,14 +1110,14 @@
         <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 mb-5 sm:mb-6">
           <div>
             <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Jadwal Shift Bulanan</h2>
-            <p class="text-slate-500 text-xs sm:text-sm mt-1">Atur jadwal per bulan & tahun (2026–2028). Setiap perubahan tersinkronisasi ke akun karyawan.</p>
+            <p class="text-slate-500 text-xs sm:text-sm mt-1">Atur jadwal per bulan & tahun (2026–2028). Tersinkronisasi ke sheet Schedules_Monthly.</p>
           </div>
           <div class="grid grid-cols-2 sm:flex items-center gap-2.5 sm:gap-3">
             <button onclick="state.isEditingShift = !state.isEditingShift; renderActivePage();"
               class="justify-center px-3.5 sm:px-4 py-2.5 rounded-xl border ${state.isEditingShift ? 'border-amberbrand-500 bg-amber-50 text-amber-900' : 'border-slate-200 bg-white text-slate-800'} font-bold text-xs sm:text-sm flex items-center gap-2 cursor-pointer">
               <i data-lucide="pencil" class="w-4 h-4"></i><span>${state.isEditingShift ? 'Selesai Edit' : 'Edit Jadwal'}</span>
             </button>
-            <button onclick="publishShifts()"
+            <button onclick="publishMonthSchedules()"
               class="justify-center px-3.5 sm:px-5 py-2.5 rounded-xl bg-amberbrand-500 hover:bg-amberbrand-400 text-navy-950 font-bold text-xs sm:text-sm flex items-center gap-2 cursor-pointer">
               <i data-lucide="upload" class="w-4 h-4"></i><span>Publikasikan</span>
             </button>
@@ -1161,10 +1143,10 @@
             <div class="col-span-2 sm:col-span-1 relative">
               <i data-lucide="store" class="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
               <select onchange="state.shiftLocation=this.value; renderActivePage();" class="w-full sm:w-auto pl-10 pr-8 py-2.5 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm font-bold text-slate-800">
+                <option ${state.shiftLocation==='Semua Lokasi'?'selected':''}>Semua Lokasi</option>
                 <option ${state.shiftLocation==='Reverse Café · Blok M'?'selected':''}>Reverse Café · Blok M</option>
                 <option ${state.shiftLocation==='Nusantara Café · SCBD'?'selected':''}>Nusantara Café · SCBD</option>
                 <option ${state.shiftLocation==='Marketing · PT AHBP'?'selected':''}>Marketing · PT AHBP</option>
-                <option ${state.shiftLocation==='Semua Lokasi'?'selected':''}>Semua Lokasi</option>
               </select>
             </div>
           </div>
@@ -1173,8 +1155,8 @@
             <button type="button" onclick="autoFillMonthPattern()" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 flex items-center gap-1.5 cursor-pointer">
               <i data-lucide="wand-2" class="w-3.5 h-3.5 text-amberbrand-600"></i><span>Isi Pola Otomatis</span>
             </button>
-            <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-              <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> Terpublikasi
+            <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold ${isPub ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-800 border border-amber-200'}">
+              <i data-lucide="${isPub ? 'check-circle-2' : 'clock'}" class="w-3.5 h-3.5"></i> ${isPub ? 'Terpublikasi' : 'Draf'}
             </span>
           </div>
         </div>
@@ -1200,7 +1182,7 @@
             </thead>
             <tbody>
               ${staffAtLoc.map((emp, idx) => {
-                const monthSched = getUserMonthSchedule(emp.id, emp.lokasi, state.shiftYear, state.shiftMonth);
+                const monthSched = getUserMonthScheduleByISO(emp.id, emp.lokasi, state.shiftYear, state.shiftMonth);
                 return `
                   <tr>
                     <td class="sticky left-0 z-10 bg-white py-2 px-2.5 pr-3 shadow-[2px_0_6px_-2px_rgba(0,0,0,0.05)]">
@@ -1213,11 +1195,11 @@
                       </div>
                     </td>
                     ${filteredDays.map(d => {
-                      const val = monthSched[d.day] || 'Morning';
+                      const val = monthSched[d.iso] || 'Morning';
                       const cfg = SHIFT_CONFIG[val] || SHIFT_CONFIG['Morning'];
                       return `
                         <td class="px-1 py-1 text-center">
-                          <button type="button" onclick="cycleMonthShiftCell('${emp.id}', ${d.day})"
+                          <button type="button" onclick="cycleMonthShiftCell('${emp.id}', '${d.iso}')"
                             class="w-full py-2 px-1 rounded-xl border ${cfg.badge} ${state.isEditingShift ? 'ring-2 ring-amberbrand-400 cursor-pointer active:scale-95' : 'cursor-default'} transition">
                             <div class="text-[11px] font-extrabold">${val}</div>
                             ${cfg.short ? `<div class="text-[9px] opacity-80 mt-0.5 whitespace-nowrap">${cfg.short}</div>` : ''}
@@ -1231,49 +1213,52 @@
         </div>`;
     }
 
-    function cycleMonthShiftCell(userId, dayNum) {
+    function cycleMonthShiftCell(userId, isoDate) {
       if (!state.isEditingShift) return;
       const mKey = getMonthKey(state.shiftYear, state.shiftMonth);
-      const sched = state.monthlyScheduleMap[mKey]?.[userId];
+      const sched = state.schedulesByMonth[mKey]?.[userId];
       if (!sched) return;
-      const currentIdx = SHIFT_ORDER.indexOf(sched[dayNum]);
-      sched[dayNum] = SHIFT_ORDER[(currentIdx + 1) % SHIFT_ORDER.length];
+      const currentIdx = SHIFT_ORDER.indexOf(sched[isoDate]);
+      sched[isoDate] = SHIFT_ORDER[(currentIdx + 1) % SHIFT_ORDER.length];
       renderActivePage();
     }
 
     function autoFillMonthPattern() {
       const mKey = getMonthKey(state.shiftYear, state.shiftMonth);
       const allDays = getDaysInMonthList(state.shiftYear, state.shiftMonth);
-      if (!state.monthlyScheduleMap[mKey]) state.monthlyScheduleMap[mKey] = {};
+      if (!state.schedulesByMonth[mKey]) state.schedulesByMonth[mKey] = {};
       state.users.filter(u => u.role === 'Karyawan').forEach(emp => {
         const obj = {};
-        allDays.forEach(d => { obj[d.day] = getDefaultPatternShift(emp.lokasi, d.dow); });
-        state.monthlyScheduleMap[mKey][emp.id] = obj;
+        allDays.forEach(d => { obj[d.iso] = getDefaultPatternShift(emp.lokasi, d.dow); });
+        state.schedulesByMonth[mKey][emp.id] = obj;
       });
       showToast(`Pola jadwal ${MONTH_NAMES[state.shiftMonth]} ${state.shiftYear} berhasil diisi otomatis!`);
       renderActivePage();
     }
 
-    async function publishShifts() {
+    async function publishMonthSchedules() {
       const mKey = getMonthKey(state.shiftYear, state.shiftMonth);
-      const allDays = getDaysInMonthList(state.shiftYear, state.shiftMonth);
-      const rows = state.users.filter(u => u.role === 'Karyawan').map(emp => {
-        const sched = getUserMonthSchedule(emp.id, emp.lokasi, state.shiftYear, state.shiftMonth);
-        const sampleWeek = {};
-        allDays.slice(0, 7).forEach(d => { sampleWeek[d.dayKey] = sched[d.day]; });
-        return {
-          minggu_key: mKey, lokasi: emp.lokasi, user_id: emp.id,
-          sen: sampleWeek.sen || 'Morning', sel: sampleWeek.sel || 'Morning', rab: sampleWeek.rab || 'Morning',
-          kam: sampleWeek.kam || 'Morning', jum: sampleWeek.jum || 'Morning', sab: sampleWeek.sab || 'Libur', min: sampleWeek.min || 'Libur',
-          schedule_json: JSON.stringify(sched)
-        };
+      const periodLabel = `${MONTH_NAMES[state.shiftMonth]} ${state.shiftYear}`;
+      state.users.filter(u => u.role === 'Karyawan').forEach(emp => {
+        getUserMonthScheduleByISO(emp.id, emp.lokasi, state.shiftYear, state.shiftMonth);
       });
 
       try {
-        await callApi({ action: 'saveShifts', mingguKey: mKey, lokasi: state.shiftLocation, rows, publishStatus: 'Terpublikasi' });
-        state.isEditingShift = false;
-        showToast(`Jadwal ${MONTH_NAMES[state.shiftMonth]} ${state.shiftYear} dipublikasikan!`);
-        renderActivePage();
+        const res = await callApi({
+          action: 'saveMonthSchedules',
+          monthKey: mKey,
+          periodLabel,
+          monthScheduleMap: state.schedulesByMonth[mKey] || {},
+          isPublished: true
+        });
+        if (res.status === 'ok') {
+          state.publishedMonths[mKey] = true;
+          state.isEditingShift = false;
+          showToast(res.message);
+          renderActivePage();
+        } else {
+          showToast(res.message, true);
+        }
       } catch (err) {
         showToast(err.message, true);
       }
@@ -1305,7 +1290,7 @@
           <div class="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-6">
             <h3 class="font-bold text-base text-slate-900 mb-4">Log Kehadiran — ${periodLabel}</h3>
             <div class="md:hidden space-y-3">
-              ${state.attendance.length === 0 ? `<div class="py-8 text-center text-sm text-slate-400">Belum ada rekaman Clock In hari ini.</div>` : state.attendance.map(a => `
+              ${state.attendance.length === 0 ? `<div class="py-8 text-center text-sm text-slate-400">Belum ada rekaman Clock In.</div>` : state.attendance.map(a => `
                 <div class="p-4 rounded-xl border border-slate-200/80 bg-slate-50/40 space-y-2.5">
                   <div class="flex items-start justify-between gap-2">
                     <div>
@@ -1335,7 +1320,7 @@
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
-                  ${state.attendance.length === 0 ? `<tr><td colspan="7" class="py-8 text-center text-slate-400">Belum ada rekaman Clock In hari ini.</td></tr>` : state.attendance.map(a => `
+                  ${state.attendance.length === 0 ? `<tr><td colspan="7" class="py-8 text-center text-slate-400">Belum ada rekaman Clock In.</td></tr>` : state.attendance.map(a => `
                     <tr>
                       <td class="py-3 px-4 font-medium">${a.tanggal}</td>
                       <td class="py-3 px-4 font-bold">${a.nama} <span class="text-xs font-normal text-slate-500">(${a.user_id})</span></td>
