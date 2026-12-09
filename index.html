@@ -377,6 +377,48 @@
   </div>
 
   <!-- =========================================================
+       MODAL CATAT IZIN / CUTI (SUPER ADMIN MONITORING)
+       ========================================================= -->
+  <div id="leave-modal" class="fixed inset-0 bg-slate-900/50 z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4 no-print">
+    <div class="bg-white rounded-t-3xl sm:rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100 safe-bottom">
+      <div class="flex items-center justify-between pb-3.5 border-b border-slate-100">
+        <div>
+          <h3 class="font-extrabold text-lg text-slate-900">Catat Izin / Cuti Karyawan</h3>
+          <p class="text-xs text-slate-500">Status langsung tercatat pada Live Activity hari ini.</p>
+        </div>
+        <button onclick="closeLeaveModal()" class="p-1.5 text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form id="leave-form" class="mt-4 space-y-3.5 text-sm">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Pilih Karyawan *</label>
+          <select id="leave-emp-select" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-base sm:text-sm font-bold bg-white"></select>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Jenis Status *</label>
+            <select id="leave-type" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-base sm:text-sm font-bold bg-white">
+              <option value="Izin">Izin</option>
+              <option value="Cuti">Cuti</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Tanggal *</label>
+            <input type="date" id="leave-date" required class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-base sm:text-sm font-medium" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Keterangan / Alasan *</label>
+          <input type="text" id="leave-note" required placeholder="Contoh: Izin keperluan keluarga / Cuti tahunan" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-base sm:text-sm" />
+        </div>
+        <div class="pt-2 grid grid-cols-2 sm:flex sm:justify-end gap-2">
+          <button type="button" onclick="closeLeaveModal()" class="px-4 py-2.5 rounded-xl border border-slate-200 font-bold text-xs">Batal</button>
+          <button type="submit" id="leave-submit-btn" class="px-5 py-2.5 rounded-xl bg-amberbrand-500 text-navy-950 font-bold text-xs cursor-pointer">Simpan Status</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =========================================================
        MODAL INPUT / AJUKAN LEMBUR (KARYAWAN, FINANCE & SUPER ADMIN)
        ========================================================= -->
   <div id="overtime-modal" class="fixed inset-0 bg-slate-900/50 z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4 no-print">
@@ -459,8 +501,8 @@
     // =========================================================================
     const ROLE_PERMISSIONS = {
       'Super Admin': {
-        defaultPage: 'jadwal-shift-admin',
-        defaultTitle: 'Jadwal Shift',
+        defaultPage: 'data-karyawan',
+        defaultTitle: 'Data Karyawan & Live Monitoring',
         menus: [
           { id: 'data-karyawan', label: 'Data Karyawan', shortLabel: 'Karyawan', icon: 'users' },
           { id: 'rekap-absensi', label: 'Rekap & Payroll', shortLabel: 'Payroll', icon: 'wallet', showOtBadge: true },
@@ -525,6 +567,7 @@
       attendance: [],
       overtime: [],
       payroll: [],
+      leaves: [],
       settings: { ...DEFAULT_GPS_SETTINGS }
     };
 
@@ -538,6 +581,7 @@
       activePage: 'beranda',
       empSearch: '',
       empLocation: 'Semua Lokasi',
+      liveMonitorCategory: 'in_charge', // 'clock_in' | 'in_charge' | 'clock_out' | 'izin' | 'cuti'
       selectedYear: defaultYear,
       selectedMonth: defaultMonth,
       selectedWeekFilter: 'all',
@@ -548,7 +592,7 @@
       selectedProrataUserId: null,
       draftPayrollEdits: {},
       editingEmpId: null,
-      gpsStatus: null // { ok: boolean, distance: number, lat: number, lng: number, text: string }
+      gpsStatus: null
     };
 
     let savedShiftScrollLeft = null;
@@ -735,6 +779,16 @@
           periode: String(o.periode || '').trim()
         }));
         db.payroll = res.payroll || [];
+
+        if (Array.isArray(res.leaves)) {
+          db.leaves = res.leaves.map(l => ({
+            ...l,
+            user_id: normId(l.user_id),
+            tanggal: normDateISO(l.tanggal || l.tanggal_mulai),
+            jenis: String(l.jenis || l.tipe || 'Izin').trim(),
+            keterangan: String(l.keterangan || '').trim()
+          }));
+        }
 
         if (res.settings && typeof res.settings === 'object') {
           db.settings = { ...DEFAULT_GPS_SETTINGS, ...res.settings };
@@ -1692,6 +1746,322 @@
     }
 
     // ==========================================
+    // SUPER ADMIN: LIVE ACTIVITY MONITORING (OWNER VIEW)
+    // ==========================================
+    function getTodayLiveMonitoringData() {
+      const todayStr = getTodayISO();
+      const activeStaff = getManageableStaff().filter(u =>
+        u.status === 'Aktif' &&
+        (state.empLocation === 'Semua Lokasi' || u.lokasi === state.empLocation)
+      );
+
+      const clockInList = [];
+      const inChargeList = [];
+      const clockOutList = [];
+      const izinList = [];
+      const cutiList = [];
+
+      activeStaff.forEach(emp => {
+        const uid = normId(emp.id);
+        const att = db.attendance.find(a => normId(a.user_id) === uid && normDateISO(a.tanggal) === todayStr);
+        const leave = db.leaves.find(l => normId(l.user_id) === uid && normDateISO(l.tanggal) === todayStr);
+        const todayShift = getShiftForUserOnDate(emp, todayStr);
+
+        if (att && att.clock_in) {
+          const item = {
+            ...emp,
+            clock_in: att.clock_in,
+            clock_out: att.clock_out || '',
+            status_hadir: att.status_hadir || 'Hadir',
+            shift: att.shift_hari_ini || todayShift,
+            distance: att.distance ?? att.jarak
+          };
+          clockInList.push(item);
+          if (att.clock_out) {
+            clockOutList.push(item);
+          } else {
+            inChargeList.push(item);
+          }
+        }
+
+        const statusHadirLower = String(att?.status_hadir || '').toLowerCase();
+        const leaveJenisLower = String(leave?.jenis || '').toLowerCase();
+        const shiftLower = String(todayShift || '').toLowerCase();
+
+        if (leaveJenisLower === 'izin' || statusHadirLower === 'izin' || statusHadirLower === 'sakit' || shiftLower === 'izin') {
+          izinList.push({
+            ...emp,
+            keterangan: leave?.keterangan || (statusHadirLower === 'sakit' ? 'Sakit' : 'Izin tidak masuk'),
+            shift: todayShift
+          });
+        } else if (leaveJenisLower === 'cuti' || statusHadirLower === 'cuti' || shiftLower === 'cuti') {
+          cutiList.push({
+            ...emp,
+            keterangan: leave?.keterangan || 'Cuti terjadwal',
+            shift: todayShift
+          });
+        }
+      });
+
+      const onTimeCount = clockInList.filter(x => x.status_hadir !== 'Terlambat').length;
+      const lateCount = clockInList.filter(x => x.status_hadir === 'Terlambat').length;
+
+      return {
+        totalActiveStaff: activeStaff.length,
+        clockInList,
+        inChargeList,
+        clockOutList,
+        izinList,
+        cutiList,
+        onTimeCount,
+        lateCount
+      };
+    }
+
+    function setLiveMonitorCategory(cat) {
+      state.liveMonitorCategory = cat;
+      const sec = document.getElementById('live-activity-section');
+      if (sec) {
+        sec.outerHTML = renderAdminLiveActivitySection();
+        lucide.createIcons();
+      } else {
+        renderActivePage();
+      }
+    }
+
+    function renderAdminLiveActivitySection() {
+      const m = getTodayLiveMonitoringData();
+      const cat = state.liveMonitorCategory || 'in_charge';
+
+      const cards = [
+        {
+          id: 'clock_in',
+          label: 'Sudah Clock-In',
+          count: m.clockInList.length,
+          sub: `${m.onTimeCount} tepat waktu · ${m.lateCount} telat`,
+          icon: 'log-in',
+          accent: 'emerald',
+          ring: 'border-emerald-500 bg-emerald-50/50',
+          iconBg: 'bg-emerald-100 text-emerald-700'
+        },
+        {
+          id: 'in_charge',
+          label: 'Sedang In Charge',
+          count: m.inChargeList.length,
+          sub: 'Aktif bertugas saat ini',
+          icon: 'radio',
+          accent: 'amber',
+          ring: 'border-amberbrand-500 bg-amber-50/70',
+          iconBg: 'bg-amber-100 text-amberbrand-600'
+        },
+        {
+          id: 'clock_out',
+          label: 'Sudah Clock-Out',
+          count: m.clockOutList.length,
+          sub: 'Selesai shift hari ini',
+          icon: 'log-out',
+          accent: 'sky',
+          ring: 'border-sky-500 bg-sky-50/50',
+          iconBg: 'bg-sky-100 text-sky-700'
+        },
+        {
+          id: 'izin',
+          label: 'Izin / Sakit',
+          count: m.izinList.length,
+          sub: 'Tidak hadir dengan izin',
+          icon: 'file-warning',
+          accent: 'indigo',
+          ring: 'border-indigo-500 bg-indigo-50/50',
+          iconBg: 'bg-indigo-100 text-indigo-700'
+        },
+        {
+          id: 'cuti',
+          label: 'Sedang Cuti',
+          count: m.cutiList.length,
+          sub: 'Cuti tahunan / khusus',
+          icon: 'palmtree',
+          accent: 'rose',
+          ring: 'border-rose-500 bg-rose-50/50',
+          iconBg: 'bg-rose-100 text-rose-700'
+        }
+      ];
+
+      const listMap = {
+        clock_in: { title: 'Daftar Karyawan Sudah Clock-In Hari Ini', items: m.clockInList, empty: 'Belum ada karyawan yang melakukan Clock-In hari ini.' },
+        in_charge: { title: 'Daftar Karyawan Sedang In Charge (Belum Clock-Out)', items: m.inChargeList, empty: 'Saat ini tidak ada karyawan yang sedang In Charge.' },
+        clock_out: { title: 'Daftar Karyawan Sudah Clock-Out Hari Ini', items: m.clockOutList, empty: 'Belum ada karyawan yang melakukan Clock-Out hari ini.' },
+        izin: { title: 'Daftar Karyawan Izin / Sakit Hari Ini', items: m.izinList, empty: 'Tidak ada karyawan yang izin hari ini.' },
+        cuti: { title: 'Daftar Karyawan Sedang Cuti Hari Ini', items: m.cutiList, empty: 'Tidak ada karyawan yang sedang cuti hari ini.' }
+      };
+
+      const activeDetail = listMap[cat] || listMap.in_charge;
+
+      return `
+        <section id="live-activity-section" class="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-6 shadow-sm mb-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+            <div class="flex items-start sm:items-center gap-3">
+              <div class="w-10 h-10 rounded-xl bg-navy-900 text-amberbrand-400 flex items-center justify-center shrink-0">
+                <i data-lucide="activity" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <div class="flex items-center gap-2">
+                  <h3 class="text-base sm:text-lg font-extrabold text-slate-900">Live Activity Hari Ini</h3>
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping"></span>
+                    LIVE
+                  </span>
+                </div>
+                <p class="text-xs text-slate-500 mt-0.5">${getFormattedDateID()} · Total <b>${m.totalActiveStaff}</b> karyawan aktif (${state.empLocation})</p>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="openLeaveModal()"
+                class="px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-amber-50 hover:border-amberbrand-400 text-slate-800 font-bold text-xs flex items-center gap-1.5 transition cursor-pointer">
+                <i data-lucide="calendar-off" class="w-3.5 h-3.5 text-amberbrand-600"></i>
+                <span>+ Catat Izin / Cuti</span>
+              </button>
+              <button type="button" onclick="manualSync()" title="Refresh Live Activity"
+                class="p-2 rounded-xl border border-slate-200 text-slate-600 hover:text-amberbrand-600 hover:bg-slate-50 transition cursor-pointer">
+                <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- 5 KARTU STATUS MONITORING -->
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mt-4">
+            ${cards.map(c => {
+              const isSelected = cat === c.id;
+              return `
+                <button type="button" onclick="setLiveMonitorCategory('${c.id}')"
+                  class="text-left p-3.5 sm:p-4 rounded-2xl border-2 transition cursor-pointer flex flex-col justify-between ${
+                    isSelected ? c.ring + ' shadow-sm' : 'border-slate-100 bg-slate-50/50 hover:bg-white hover:border-slate-200'
+                  }">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-bold text-slate-600 leading-tight">${c.label}</span>
+                    <div class="w-7 h-7 rounded-lg ${c.iconBg} flex items-center justify-center shrink-0">
+                      <i data-lucide="${c.icon}" class="w-3.5 h-3.5"></i>
+                    </div>
+                  </div>
+                  <div class="mt-3">
+                    <div class="text-2xl sm:text-3xl font-extrabold text-slate-900 tabular-nums">${c.count} <span class="text-xs font-semibold text-slate-400">org</span></div>
+                    <div class="text-[11px] text-slate-500 mt-0.5 line-clamp-1">${c.sub}</div>
+                  </div>
+                </button>
+              `;
+            }).join('')}
+          </div>
+
+          <!-- DETAIL PERSONEL DARI KARTU YANG DIPILIH -->
+          <div class="mt-4 p-3.5 sm:p-4 rounded-xl bg-slate-50/90 border border-slate-200/70">
+            <div class="flex items-center justify-between gap-2 mb-2.5">
+              <span class="text-xs font-extrabold text-slate-800 uppercase tracking-wider">${activeDetail.title} (${activeDetail.items.length})</span>
+              <span class="text-[11px] text-slate-400 hidden sm:inline">Klik kartu status di atas untuk melihat rincian personel</span>
+            </div>
+
+            ${activeDetail.items.length === 0 ? `
+              <div class="py-3 text-xs text-slate-400 text-center">${activeDetail.empty}</div>
+            ` : `
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                ${activeDetail.items.map(person => `
+                  <div class="p-3 rounded-xl bg-white border border-slate-200/70 flex items-center justify-between gap-2.5">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                      <div class="w-8 h-8 rounded-full bg-amber-100 text-amber-800 font-bold text-[11px] flex items-center justify-center shrink-0">${getInitials(person.nama)}</div>
+                      <div class="min-w-0">
+                        <div class="text-xs font-bold text-slate-900 truncate">${person.nama}</div>
+                        <div class="text-[11px] text-slate-500 truncate">${person.jabatan} · ${person.lokasi.split('·')[0].trim()}</div>
+                      </div>
+                    </div>
+                    <div class="text-right shrink-0">
+                      ${(cat === 'clock_in' || cat === 'in_charge' || cat === 'clock_out') ? `
+                        <div class="text-[11px] font-extrabold text-slate-800">${cat === 'clock_out' ? person.clock_out : person.clock_in}</div>
+                        <span class="inline-block px-1.5 py-0.5 rounded text-[10px] font-bold ${
+                          person.status_hadir === 'Terlambat' ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-700'
+                        }">${cat === 'in_charge' ? 'In Charge' : person.status_hadir}</span>
+                      ` : `
+                        <span class="inline-block px-2 py-0.5 rounded text-[10px] font-bold ${cat === 'izin' ? 'bg-indigo-50 text-indigo-700' : 'bg-rose-50 text-rose-700'}">
+                          ${cat === 'izin' ? 'Izin' : 'Cuti'}
+                        </span>
+                        <div class="text-[10px] text-slate-500 max-w-[110px] truncate mt-0.5" title="${person.keterangan || ''}">${person.keterangan || ''}</div>
+                      `}
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            `}
+          </div>
+        </section>
+      `;
+    }
+
+    function openLeaveModal() {
+      const staff = getManageableStaff().filter(u => u.status === 'Aktif');
+      if (staff.length === 0) {
+        showToast('Belum ada data karyawan aktif.', true);
+        return;
+      }
+      document.getElementById('leave-emp-select').innerHTML = staff.map(s => `<option value="${s.id}">${s.nama} (${s.jabatan})</option>`).join('');
+      document.getElementById('leave-date').value = getTodayISO();
+      document.getElementById('leave-note').value = '';
+      const m = document.getElementById('leave-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeLeaveModal() {
+      const m = document.getElementById('leave-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    document.getElementById('leave-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('leave-submit-btn');
+      const selId = normId(document.getElementById('leave-emp-select').value);
+      const targetUser = db.users.find(u => normId(u.id) === selId);
+      const jenis = document.getElementById('leave-type').value;
+      const tanggal = document.getElementById('leave-date').value;
+      const keterangan = document.getElementById('leave-note').value.trim();
+
+      if (!targetUser) return;
+
+      btn.disabled = true;
+      btn.textContent = 'Menyimpan...';
+
+      // Update lokal langsung agar Super Admin melihat efek real-time segera
+      db.leaves = db.leaves.filter(l => !(normId(l.user_id) === selId && normDateISO(l.tanggal) === tanggal));
+      db.leaves.push({
+        user_id: selId,
+        nama: targetUser.nama,
+        lokasi: targetUser.lokasi,
+        jenis,
+        tanggal,
+        keterangan
+      });
+
+      try {
+        await callApi({
+          action: 'saveLeave',
+          userId: selId,
+          nama: targetUser.nama,
+          lokasi: targetUser.lokasi,
+          jenis,
+          tanggal,
+          keterangan
+        });
+      } catch (_) {
+        // Tetap tampil di sesi live monitoring meskipun sheet Leaves belum dibuat manual
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Simpan Status';
+        closeLeaveModal();
+        state.liveMonitorCategory = jenis.toLowerCase() === 'cuti' ? 'cuti' : 'izin';
+        showToast(`Status ${jenis} untuk ${targetUser.nama} berhasil dicatat.`);
+        renderActivePage();
+      }
+    });
+
+    // ==========================================
     // SUPER ADMIN: DATA KARYAWAN (TANPA HILANG FOKUS)
     // ==========================================
     function getRoleBadgeStyle(role) {
@@ -1801,7 +2171,11 @@
 
     function renderAdminDataKaryawan() {
       return `
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 mb-5 sm:mb-6">
+        <!-- SECTION 1 (ATAS): LIVE ACTIVITY MONITORING UNTUK SUPER ADMIN / OWNER -->
+        ${renderAdminLiveActivitySection()}
+
+        <!-- SECTION 2: DATA KARYAWAN -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 mb-4 sm:mb-5">
           <div>
             <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Data Karyawan</h2>
             <p class="text-slate-500 text-xs sm:text-sm mt-1">Atur akun login, peran akses (Karyawan, Manager Operasional, Finance, Super Admin), lokasi, dan gaji.</p>
@@ -1822,7 +2196,7 @@
             </div>
             <div class="md:col-span-5 relative">
               <i data-lucide="map-pin" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-              <select onchange="state.empLocation=this.value; updateEmployeeListDOM();"
+              <select onchange="state.empLocation=this.value; renderActivePage();"
                 class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-base sm:text-sm font-medium bg-white focus:ring-2 focus:ring-amberbrand-500 focus:outline-none">
                 <option ${state.empLocation==='Semua Lokasi'?'selected':''}>Semua Lokasi</option>
                 <option ${state.empLocation==='Reverse Café · Blok M'?'selected':''}>Reverse Café · Blok M</option>
