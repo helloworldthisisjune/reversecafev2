@@ -213,7 +213,7 @@
         </div>
       </header>
 
-      <main id="main-content" class="flex-1 px-4 py-5 sm:p-6 lg:p-8 pb-24 lg:pb-8 max-w-[1400px] w-full mx-auto"></main>
+      <main id="main-content" class="flex-1 px-4 py-5 sm:p-6 lg:p-8 pb-24 lg:pb-8 max-w-[1400px] w-full mx-auto min-w-0"></main>
     </div>
 
     <!-- Mobile Bottom Navigation -->
@@ -551,6 +551,8 @@
       gpsStatus: null // { ok: boolean, distance: number, lat: number, lng: number, text: string }
     };
 
+    let savedShiftScrollLeft = null;
+
     // ==========================================
     // NORMALISASI DATA SHEETS (ANTI-CRASH)
     // ==========================================
@@ -575,7 +577,6 @@
       if (!val) return '';
       const str = String(val).trim();
       if (str === '—' || str === '-') return '';
-      // Jika Google Sheets mengembalikan ISO Date untuk jam (mis. 1899-12-30T00:05:00.000Z)
       if (/^\d{4}-\d{2}-\d{2}T/.test(str)) {
         const d = new Date(str);
         if (!isNaN(d.getTime())) {
@@ -610,7 +611,7 @@
     }
 
     function calculateDistanceMeters(lat1, lon1, lat2, lon2) {
-      const R = 6371000; // Radius bumi dalam meter
+      const R = 6371000;
       const toRad = deg => (deg * Math.PI) / 180;
       const dLat = toRad(lat2 - lat1);
       const dLon = toRad(lon2 - lon1);
@@ -978,6 +979,7 @@
           };
           const roleCfg = getRoleConfig(state.currentUser.role);
           state.activePage = roleCfg.defaultPage;
+          savedShiftScrollLeft = null;
           await syncAllDataFromSheets();
           enterApp();
         } else {
@@ -1018,6 +1020,7 @@
       if (clockInterval) clearInterval(clockInterval);
       state.currentUser = null;
       state.gpsStatus = null;
+      savedShiftScrollLeft = null;
       document.getElementById('login-identifier').value = '';
       document.getElementById('login-password').value = '';
       document.getElementById('app-view').classList.add('hidden');
@@ -1113,6 +1116,7 @@
           break;
         case 'jadwal-shift-admin':
           main.innerHTML = renderAdminJadwalShift();
+          restoreOrCenterShiftScroll();
           break;
         case 'rekap-absensi':
           main.innerHTML = renderAdminRekapAbsensi();
@@ -1332,7 +1336,6 @@
       }
 
       try {
-        // 1. Ambil koordinat GPS perangkat
         const coords = await getDevicePosition();
         const cfg = getActiveGpsConfig();
         const distance = calculateDistanceMeters(coords.lat, coords.lng, cfg.targetLat, cfg.targetLng);
@@ -1346,7 +1349,6 @@
           radius: cfg.radiusMeters
         };
 
-        // 2. Validasi radius di sisi klien sebelum kirim
         if (cfg.gpsLockEnabled && distance > cfg.radiusMeters) {
           showToast(`Absensi ditolak: Anda berada ${distance}m dari lokasi kerja (batas maks. ${cfg.radiusMeters}m).`, true);
           renderActivePage();
@@ -1362,7 +1364,6 @@
         const u = state.currentUser;
         const todayStr = getTodayISO();
 
-        // 3. Kirim payload lengkap termasuk koordinat GPS ke Code.gs
         const res = await callApi({
           action: 'clock',
           userId: normId(u.id),
@@ -2000,6 +2001,53 @@
     // ==========================================
     // JADWAL SHIFT (SUPER ADMIN & MANAGER OPERASIONAL)
     // ==========================================
+    function restoreOrCenterShiftScroll() {
+      const container = document.getElementById('shift-table-scroll');
+      if (!container) return;
+      if (savedShiftScrollLeft !== null) {
+        container.scrollLeft = savedShiftScrollLeft;
+        return;
+      }
+      const todayCol = document.getElementById('shift-col-today');
+      if (todayCol) {
+        const stickyWidth = window.innerWidth >= 640 ? 208 : 148;
+        container.scrollLeft = Math.max(0, todayCol.offsetLeft - stickyWidth - 12);
+        savedShiftScrollLeft = container.scrollLeft;
+      }
+    }
+
+    function nudgeShiftScroll(delta) {
+      const container = document.getElementById('shift-table-scroll');
+      if (!container) return;
+      container.scrollBy({ left: delta, behavior: 'smooth' });
+    }
+
+    function toggleShiftEditMode() {
+      const container = document.getElementById('shift-table-scroll');
+      if (container) savedShiftScrollLeft = container.scrollLeft;
+      state.isEditingShift = !state.isEditingShift;
+      renderActivePage();
+    }
+
+    function cycleShiftCell(userId, isoDate, btnEl) {
+      if (!state.isEditingShift) return;
+      const uid = normId(userId);
+      const monthMap = ensureMonthSchedule(state.selectedYear, state.selectedMonth);
+      if (!monthMap[uid]) monthMap[uid] = {};
+      const currentIdx = SHIFT_ORDER.indexOf(monthMap[uid][isoDate]);
+      const nextVal = SHIFT_ORDER[(currentIdx + 1) % SHIFT_ORDER.length];
+      monthMap[uid][isoDate] = nextVal;
+
+      if (btnEl) {
+        const cfg = SHIFT_CONFIG[nextVal] || SHIFT_CONFIG['Morning'];
+        btnEl.className = `w-full py-2 px-1.5 rounded-xl border ${cfg.badge} ring-2 ring-amberbrand-400 cursor-pointer active:scale-95 transition`;
+        btnEl.innerHTML = `
+          <div class="text-[11px] sm:text-xs font-extrabold">${nextVal}</div>
+          ${cfg.short ? `<div class="text-[9px] sm:text-[10px] opacity-80 mt-0.5 whitespace-nowrap">${cfg.short}</div>` : '<div class="text-[9px] sm:text-[10px] opacity-60 mt-0.5">—</div>'}
+        `;
+      }
+    }
+
     function renderAdminJadwalShift() {
       const year = state.selectedYear;
       const month = state.selectedMonth;
@@ -2019,41 +2067,41 @@
             <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Jadwal Shift</h2>
             <p class="text-slate-500 text-xs sm:text-sm mt-1">Atur jadwal per Bulan & Tahun (2026–2028) — tersimpan langsung ke Google Sheets.</p>
           </div>
-          <div class="flex flex-wrap items-center gap-2 sm:gap-2.5">
+          <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 sm:gap-2.5">
             <button onclick="autoFillCurrentMonthSchedule()"
-              class="px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs sm:text-sm flex items-center gap-1.5 cursor-pointer">
-              <i data-lucide="sparkles" class="w-4 h-4 text-amberbrand-600"></i>
+              class="px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 cursor-pointer">
+              <i data-lucide="sparkles" class="w-4 h-4 text-amberbrand-600 shrink-0"></i>
               <span>Isi Pola Otomatis</span>
             </button>
-            <button onclick="state.isEditingShift = !state.isEditingShift; renderActivePage();"
-              class="px-3.5 sm:px-4 py-2.5 rounded-xl border ${state.isEditingShift ? 'border-amberbrand-500 bg-amber-50 text-amber-900' : 'border-slate-200 bg-white text-slate-800'} font-bold text-xs sm:text-sm flex items-center gap-2 cursor-pointer">
-              <i data-lucide="pencil" class="w-4 h-4"></i>
+            <button onclick="toggleShiftEditMode()"
+              class="px-3.5 sm:px-4 py-2.5 rounded-xl border ${state.isEditingShift ? 'border-amberbrand-500 bg-amber-50 text-amber-900' : 'border-slate-200 bg-white text-slate-800'} font-bold text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer">
+              <i data-lucide="pencil" class="w-4 h-4 shrink-0"></i>
               <span>${state.isEditingShift ? 'Selesai Edit' : 'Edit Jadwal'}</span>
             </button>
             <button id="btn-publish-shifts" onclick="publishShifts()"
-              class="px-3.5 sm:px-5 py-2.5 rounded-xl bg-amberbrand-500 hover:bg-amberbrand-400 text-navy-950 font-bold text-xs sm:text-sm flex items-center gap-2 cursor-pointer">
-              <i data-lucide="upload" class="w-4 h-4"></i>
+              class="col-span-2 sm:col-span-1 px-4 sm:px-5 py-2.5 rounded-xl bg-amberbrand-500 hover:bg-amberbrand-400 text-navy-950 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer shadow-sm">
+              <i data-lucide="upload" class="w-4 h-4 shrink-0"></i>
               <span>Publikasikan</span>
             </button>
           </div>
         </div>
 
-        <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3 mb-5">
+        <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3 mb-4">
           <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5">
             <div class="relative">
               <i data-lucide="calendar" class="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-              <select onchange="state.selectedMonth=Number(this.value); renderActivePage();"
+              <select onchange="savedShiftScrollLeft=null; state.selectedMonth=Number(this.value); renderActivePage();"
                 class="w-full sm:w-auto pl-10 pr-8 py-2.5 rounded-xl border border-slate-200 bg-white text-base sm:text-sm font-bold text-slate-800 focus:ring-2 focus:ring-amberbrand-500 focus:outline-none">
                 ${BULAN_NAMES.map((b, idx) => `<option value="${idx}" ${month === idx ? 'selected' : ''}>${b}</option>`).join('')}
               </select>
             </div>
 
-            <select onchange="state.selectedYear=Number(this.value); renderActivePage();"
+            <select onchange="savedShiftScrollLeft=null; state.selectedYear=Number(this.value); renderActivePage();"
               class="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-base sm:text-sm font-bold text-slate-800 focus:ring-2 focus:ring-amberbrand-500 focus:outline-none">
               ${TAHUN_OPTIONS.map(y => `<option value="${y}" ${year === y ? 'selected' : ''}>Tahun ${y}</option>`).join('')}
             </select>
 
-            <select onchange="state.selectedWeekFilter=this.value; renderActivePage();"
+            <select onchange="savedShiftScrollLeft=0; state.selectedWeekFilter=this.value; renderActivePage();"
               class="col-span-2 sm:col-span-1 w-full sm:w-auto px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-base sm:text-sm font-bold text-slate-800 focus:ring-2 focus:ring-amberbrand-500 focus:outline-none">
               <option value="all" ${state.selectedWeekFilter==='all'?'selected':''}>Semua Tanggal (1–${allCalDays.length} ${BULAN_SHORT[month]})</option>
               <option value="w1" ${state.selectedWeekFilter==='w1'?'selected':''}>Minggu 1 (Tgl 1–7 ${BULAN_SHORT[month]})</option>
@@ -2074,66 +2122,84 @@
             </div>
           </div>
 
-          <span class="self-start xl:self-auto inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold ${isPublished ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-800 border border-amber-200'}">
-            <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> ${isPublished ? `Terpublikasi (${BULAN_NAMES[month]} ${year})` : `Draf (${BULAN_NAMES[month]} ${year})`}
-          </span>
+          <div class="flex items-center justify-between sm:justify-end gap-2">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold ${isPublished ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-800 border border-amber-200'}">
+              <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> ${isPublished ? `Terpublikasi` : `Draf`}
+            </span>
+            <div class="inline-flex items-center rounded-xl border border-slate-200 bg-white overflow-hidden">
+              <button type="button" onclick="nudgeShiftScroll(-320)" title="Geser Tanggal Sebelumnya" class="px-2.5 py-1.5 text-slate-600 hover:bg-slate-50 border-r border-slate-200 cursor-pointer">
+                <i data-lucide="chevron-left" class="w-4 h-4"></i>
+              </button>
+              <button type="button" onclick="savedShiftScrollLeft=null; restoreOrCenterShiftScroll();" class="px-2.5 py-1.5 text-[11px] font-bold text-slate-700 hover:bg-slate-50 border-r border-slate-200 cursor-pointer">
+                Hari Ini
+              </button>
+              <button type="button" onclick="nudgeShiftScroll(320)" title="Geser Tanggal Berikutnya" class="px-2.5 py-1.5 text-slate-600 hover:bg-slate-50 cursor-pointer">
+                <i data-lucide="chevron-right" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
         </div>
 
         ${state.isEditingShift ? `<div class="mb-3 text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200 px-4 py-2.5 rounded-xl">Mode Edit Aktif: Ketuk kotak tanggal mana pun untuk mengubah shift (Morning → Middle → Afternoon → Office → Libur), lalu klik <b>Publikasikan</b>.</div>` : ''}
 
-        <div class="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-5 overflow-x-auto shadow-sm">
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-3 sm:p-5 shadow-sm min-w-0">
           ${staffAtLoc.length === 0 ? `<div class="py-10 text-center text-sm text-slate-500">Belum ada karyawan di lokasi ini.</div>` : `
-          <table class="w-full border-separate border-spacing-y-2" style="min-width: ${Math.max(760, 210 + visibleDays.length * 108)}px;">
-            <thead>
-              <tr class="text-xs font-bold text-slate-700">
-                <th class="sticky left-0 z-10 text-left py-2.5 px-3 bg-slate-100 rounded-l-xl w-44 sm:w-52 shadow-[2px_0_6px_-2px_rgba(0,0,0,0.06)]">Karyawan</th>
-                ${visibleDays.map((d, i) => {
-                  const isToday = d.iso === todayStr;
-                  const isWeekend = d.dow === 0 || d.dow === 6;
+          <div id="shift-table-scroll" onscroll="savedShiftScrollLeft = this.scrollLeft" class="overflow-x-auto relative rounded-xl border border-slate-200/80">
+            <table class="w-full border-collapse" style="min-width: ${Math.max(640, 152 + visibleDays.length * 102)}px;">
+              <thead>
+                <tr class="text-xs font-bold text-slate-700 border-b border-slate-200">
+                  <th class="sticky left-0 z-20 text-left py-2.5 px-3 sm:px-4 bg-slate-100 w-[148px] min-w-[148px] sm:w-52 sm:min-w-[208px] border-r border-slate-200">
+                    Karyawan
+                  </th>
+                  ${visibleDays.map(d => {
+                    const isToday = d.iso === todayStr;
+                    const isWeekend = d.dow === 0 || d.dow === 6;
+                    return `
+                      <th ${isToday ? 'id="shift-col-today"' : ''} class="text-center py-2 px-1.5 min-w-[100px] sm:min-w-[108px] border-r border-slate-200/60 last:border-r-0 ${isToday ? 'bg-amber-100 text-amber-950' : (isWeekend ? 'bg-slate-200/70 text-slate-700' : 'bg-slate-100')}">
+                        <div class="text-[11px] font-extrabold">${d.hariShort}, ${d.day} ${BULAN_SHORT[month]}</div>
+                        <div class="text-[10px] font-semibold opacity-75">${year}${isToday ? ' · Hari Ini' : ''}</div>
+                      </th>
+                    `;
+                  }).join('')}
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${staffAtLoc.map((emp, idx) => {
+                  const uid = normId(emp.id);
+                  const userMonthSched = monthMap[uid] || {};
                   return `
-                    <th class="text-center py-2 px-1.5 min-w-[104px] ${isToday ? 'bg-amber-100 text-amber-950' : (isWeekend ? 'bg-slate-200/70 text-slate-700' : 'bg-slate-100')} ${i === visibleDays.length - 1 ? 'rounded-r-xl' : ''}">
-                      <div class="text-[11px] font-extrabold">${d.hariShort}, ${d.day} ${BULAN_SHORT[month]}</div>
-                      <div class="text-[10px] font-semibold opacity-75">${year}${isToday ? ' · Hari Ini' : ''}</div>
-                    </th>
+                    <tr class="group">
+                      <td class="sticky left-0 z-20 bg-white group-hover:bg-slate-50 py-2 px-3 sm:px-4 w-[148px] min-w-[148px] sm:w-52 sm:min-w-[208px] border-r border-slate-200 shadow-[4px_0_8px_-4px_rgba(15,23,42,0.08)]">
+                        <div class="flex items-center gap-2 sm:gap-2.5">
+                          <div class="hidden sm:flex w-9 h-9 rounded-full ${avatarColors[idx % avatarColors.length]} font-bold text-xs items-center justify-center shrink-0">${getInitials(emp.nama)}</div>
+                          <div class="min-w-0">
+                            <div class="text-xs sm:text-sm font-bold text-slate-900 truncate max-w-[122px] sm:max-w-[132px]">${emp.nama}</div>
+                            <div class="text-[10px] sm:text-[11px] text-slate-500 truncate">${emp.jabatan}</div>
+                          </div>
+                        </div>
+                      </td>
+                      ${visibleDays.map(d => {
+                        const val = userMonthSched[d.iso] || 'Morning';
+                        const cfg = SHIFT_CONFIG[val] || SHIFT_CONFIG['Morning'];
+                        const isToday = d.iso === todayStr;
+                        return `
+                          <td class="p-1 sm:p-1.5 text-center border-r border-slate-100 last:border-r-0 ${isToday ? 'bg-amber-50/40' : 'bg-white'}">
+                            <button type="button" onclick="cycleShiftCell('${uid}', '${d.iso}', this)"
+                              class="w-full py-2 px-1.5 rounded-xl border ${cfg.badge} ${state.isEditingShift ? 'ring-2 ring-amberbrand-400 cursor-pointer active:scale-95' : 'cursor-default'} transition">
+                              <div class="text-[11px] sm:text-xs font-extrabold">${val}</div>
+                              ${cfg.short ? `<div class="text-[9px] sm:text-[10px] opacity-80 mt-0.5 whitespace-nowrap">${cfg.short}</div>` : '<div class="text-[9px] sm:text-[10px] opacity-60 mt-0.5">—</div>'}
+                            </button>
+                          </td>
+                        `;
+                      }).join('')}
+                    </tr>
                   `;
                 }).join('')}
-              </tr>
-            </thead>
-            <tbody>
-              ${staffAtLoc.map((emp, idx) => {
-                const uid = normId(emp.id);
-                const userMonthSched = monthMap[uid] || {};
-                return `
-                  <tr>
-                    <td class="sticky left-0 z-10 bg-white py-2 px-2.5 pr-3 shadow-[2px_0_6px_-2px_rgba(0,0,0,0.05)]">
-                      <div class="flex items-center gap-2.5">
-                        <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-full ${avatarColors[idx % avatarColors.length]} font-bold text-xs flex items-center justify-center shrink-0">${getInitials(emp.nama)}</div>
-                        <div class="min-w-0">
-                          <div class="text-xs sm:text-sm font-bold text-slate-900 truncate max-w-[110px] sm:max-w-[140px]">${emp.nama}</div>
-                          <div class="text-[11px] text-slate-500 truncate">${emp.jabatan}</div>
-                        </div>
-                      </div>
-                    </td>
-                    ${visibleDays.map(d => {
-                      const val = userMonthSched[d.iso] || 'Morning';
-                      const cfg = SHIFT_CONFIG[val] || SHIFT_CONFIG['Morning'];
-                      return `
-                        <td class="px-1 py-1 text-center">
-                          <button type="button" onclick="cycleShiftCell('${uid}', '${d.iso}')"
-                            class="w-full py-2 px-1.5 rounded-xl border ${cfg.badge} ${state.isEditingShift ? 'ring-2 ring-amberbrand-400 cursor-pointer active:scale-95' : 'cursor-default'} transition">
-                            <div class="text-[11px] sm:text-xs font-extrabold">${val}</div>
-                            ${cfg.short ? `<div class="text-[9px] sm:text-[10px] opacity-80 mt-0.5 whitespace-nowrap">${cfg.short}</div>` : '<div class="text-[9px] sm:text-[10px] opacity-60 mt-0.5">—</div>'}
-                          </button>
-                        </td>
-                      `;
-                    }).join('')}
-                  </tr>
-                `;
-              }).join('')}
-            </tbody>
-          </table>`}
+              </tbody>
+            </table>
+          </div>`}
 
-          <div class="mt-5 pt-4 border-t border-slate-100 flex flex-wrap items-center gap-3 sm:gap-4 text-[11px] sm:text-xs text-slate-600">
+          <div class="mt-4 pt-3.5 border-t border-slate-100 flex flex-wrap items-center gap-3 sm:gap-4 text-[11px] sm:text-xs text-slate-600">
             <span class="font-bold text-slate-800">Keterangan:</span>
             <span class="inline-flex items-center gap-1.5"><span class="w-3.5 h-3 rounded bg-sky-100 border border-sky-200 inline-block"></span> <b>Morning</b> 07.00–16.00</span>
             <span class="inline-flex items-center gap-1.5"><span class="w-3.5 h-3 rounded bg-indigo-100 border border-indigo-200 inline-block"></span> <b>Middle</b> 11.00–20.00</span>
@@ -2142,16 +2208,6 @@
           </div>
         </div>
       `;
-    }
-
-    function cycleShiftCell(userId, isoDate) {
-      if (!state.isEditingShift) return;
-      const uid = normId(userId);
-      const monthMap = ensureMonthSchedule(state.selectedYear, state.selectedMonth);
-      if (!monthMap[uid]) monthMap[uid] = {};
-      const currentIdx = SHIFT_ORDER.indexOf(monthMap[uid][isoDate]);
-      monthMap[uid][isoDate] = SHIFT_ORDER[(currentIdx + 1) % SHIFT_ORDER.length];
-      renderActivePage();
     }
 
     function autoFillCurrentMonthSchedule() {
@@ -2165,6 +2221,9 @@
     }
 
     async function publishShifts() {
+      const container = document.getElementById('shift-table-scroll');
+      if (container) savedShiftScrollLeft = container.scrollLeft;
+
       const btn = document.getElementById('btn-publish-shifts');
       if (btn) {
         btn.disabled = true;
@@ -2213,7 +2272,6 @@
       const updated = recalcPayrollObject(current);
       state.draftPayrollEdits[key] = updated;
 
-      // Update elemen tampilan angka secara langsung tanpa menghancurkan fokus input
       const elProrata = document.getElementById('live-prorata-total');
       const elLembur = document.getElementById('live-lembur-total');
       const elTunj = document.getElementById('live-tunjbonus-total');
