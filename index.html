@@ -165,7 +165,10 @@
           <div id="mobile-header-subtitle" class="text-[10px] text-slate-300 leading-tight truncate">PT Ananta Hira Boga Pratama</div>
         </div>
       </div>
-      <div class="flex items-center gap-2 shrink-0">
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button onclick="openChangePasswordModal()" title="Ganti Password" class="p-2 rounded-lg bg-white/10 hover:bg-white/20 text-slate-200">
+          <i data-lucide="key-round" class="w-4 h-4"></i>
+        </button>
         <button onclick="manualSync()" title="Sinkronkan Data" class="p-2 rounded-lg bg-white/10 hover:bg-white/20 text-amberbrand-300">
           <i data-lucide="refresh-cw" class="w-4 h-4"></i>
         </button>
@@ -189,8 +192,12 @@
         <nav id="sidebar-nav" class="px-3.5 mt-2 space-y-1.5"></nav>
       </div>
 
-      <div class="p-4 border-t border-white/10">
-        <button onclick="logout()" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-slate-300 hover:text-white hover:bg-white/5 text-sm font-medium transition cursor-pointer">
+      <div class="p-4 border-t border-white/10 space-y-1">
+        <button onclick="openChangePasswordModal()" class="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-slate-300 hover:text-white hover:bg-white/5 text-sm font-medium transition cursor-pointer">
+          <i data-lucide="key-round" class="w-4 h-4"></i>
+          <span>Ganti Password</span>
+        </button>
+        <button onclick="logout()" class="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-slate-300 hover:text-white hover:bg-white/5 text-sm font-medium transition cursor-pointer">
           <i data-lucide="log-out" class="w-4 h-4"></i>
           <span>Keluar</span>
         </button>
@@ -463,6 +470,39 @@
   </div>
 
   <!-- =========================================================
+       MODAL GANTI PASSWORD (SINKRON DENGAN action: 'changePassword')
+       ========================================================= -->
+  <div id="password-modal" class="fixed inset-0 bg-slate-900/50 z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4 no-print">
+    <div class="bg-white rounded-t-3xl sm:rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100 safe-bottom">
+      <div class="flex items-center justify-between pb-3.5 border-b border-slate-100">
+        <div>
+          <h3 class="font-extrabold text-lg text-slate-900">Ganti Password Akun</h3>
+          <p class="text-xs text-slate-500">Perubahan langsung tersinkron ke Google Sheets.</p>
+        </div>
+        <button onclick="closeChangePasswordModal()" class="p-1.5 text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form id="password-form" class="mt-4 space-y-3.5 text-sm">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Password Lama *</label>
+          <input type="password" id="cp-old" required placeholder="Masukkan password saat ini" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-base sm:text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Password Baru (min. 4 karakter) *</label>
+          <input type="password" id="cp-new" required minlength="4" placeholder="Masukkan password baru" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-base sm:text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Konfirmasi Password Baru *</label>
+          <input type="password" id="cp-confirm" required minlength="4" placeholder="Ulangi password baru" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-base sm:text-sm" />
+        </div>
+        <div class="pt-2 grid grid-cols-2 sm:flex sm:justify-end gap-2">
+          <button type="button" onclick="closeChangePasswordModal()" class="px-4 py-2.5 rounded-xl border border-slate-200 font-bold text-xs">Batal</button>
+          <button type="submit" id="cp-submit-btn" class="px-5 py-2.5 rounded-xl bg-amberbrand-500 text-navy-950 font-bold text-xs cursor-pointer">Simpan Password</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =========================================================
        MODAL SLIP GAJI LENGKAP
        ========================================================= -->
   <div id="payslip-modal" class="fixed inset-0 bg-slate-900/50 z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4">
@@ -492,7 +532,7 @@
     const API_URL = "https://script.google.com/macros/s/AKfycbxhOlZaKMBVb8jPr8jeR_yaMkPjr06lMfWvtLA4Oaf44C4G2XaSo1SAmuTeE48mlfC9GQ/exec";
 
     // =========================================================================
-    // KONFIGURASI DEFAULT GPS
+    // KONFIGURASI DEFAULT GPS (SELARAS DENGAN DEFAULT_GPS_CONFIG DI code.gs)
     // =========================================================================
     const DEFAULT_GPS_SETTINGS = {
       targetLat: -6.241269312170562,
@@ -664,9 +704,7 @@
       const lat = Number(s.targetLat ?? s.lat ?? DEFAULT_GPS_SETTINGS.targetLat);
       const lng = Number(s.targetLng ?? s.lng ?? DEFAULT_GPS_SETTINGS.targetLng);
       const rad = Number(s.radiusMeters ?? DEFAULT_GPS_SETTINGS.radiusMeters);
-      const enabled = s.gpsLockEnabled === undefined
-        ? true
-        : Boolean(s.gpsLockEnabled);
+      const enabled = s.gpsLockEnabled === undefined ? true : Boolean(s.gpsLockEnabled);
 
       return {
         targetLat: isNaN(lat) ? DEFAULT_GPS_SETTINGS.targetLat : lat,
@@ -747,7 +785,7 @@
     }
 
     // ==========================================
-    // API & SINKRONISASI GOOGLE SHEETS
+    // API & SINKRONISASI GOOGLE SHEETS (code.gs)
     // ==========================================
     async function callApi(payload) {
       const res = await fetch(API_URL, {
@@ -840,7 +878,7 @@
     }
 
     // ==========================================
-    // KALKULATOR PAYROLL & LEMBUR
+    // KALKULATOR PAYROLL & LEMBUR (SELARAS computePayrollRow DI code.gs)
     // ==========================================
     function recalcPayrollObject(d) {
       const gp = Number(d.gaji_pokok || 0);
@@ -1003,10 +1041,9 @@
       const cleanIso = normDateISO(isoDate);
       const uid = normId(user.id);
 
-      // Cek apakah ada pengajuan Sakit/Izin/Cuti pada tanggal tersebut
       const leave = db.leaves.find(l => normId(l.user_id) === uid && normDateISO(l.tanggal) === cleanIso);
       if (leave && leave.jenis) {
-        return leave.jenis; // 'Sakit' | 'Izin' | 'Cuti'
+        return leave.jenis;
       }
 
       const parts = cleanIso.split('-');
@@ -1054,7 +1091,7 @@
     }
 
     // ==========================================
-    // AUTENTIKASI & NAVIGASI
+    // AUTENTIKASI, GANTI PASSWORD & NAVIGASI
     // ==========================================
     function selectLoginRole(role) {
       state.selectedRole = role;
@@ -1070,6 +1107,57 @@
       const inp = document.getElementById('login-password');
       inp.type = inp.type === 'password' ? 'text' : 'password';
     }
+
+    function openChangePasswordModal() {
+      document.getElementById('cp-old').value = '';
+      document.getElementById('cp-new').value = '';
+      document.getElementById('cp-confirm').value = '';
+      const m = document.getElementById('password-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeChangePasswordModal() {
+      const m = document.getElementById('password-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    document.getElementById('password-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const oldPassword = document.getElementById('cp-old').value.trim();
+      const newPassword = document.getElementById('cp-new').value.trim();
+      const confirmPassword = document.getElementById('cp-confirm').value.trim();
+
+      if (newPassword !== confirmPassword) {
+        showToast('Konfirmasi password baru tidak cocok.', true);
+        return;
+      }
+
+      const btn = document.getElementById('cp-submit-btn');
+      btn.disabled = true;
+      btn.textContent = 'Menyimpan...';
+
+      try {
+        const res = await callApi({
+          action: 'changePassword',
+          userId: normId(state.currentUser.id),
+          oldPassword,
+          newPassword
+        });
+        if (res.status === 'ok') {
+          closeChangePasswordModal();
+          showToast(res.message || 'Password berhasil diperbarui!');
+        } else {
+          showToast(res.message || 'Gagal mengganti password.', true);
+        }
+      } catch (err) {
+        showToast(err.message, true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Simpan Password';
+      }
+    });
 
     document.getElementById('login-form').addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -1239,7 +1327,7 @@
     }
 
     // ==========================================
-    // HALAMAN KARYAWAN (BERANDA + PENGAJUAN IZIN/SAKIT/CUTI)
+    // HALAMAN KARYAWAN (BERANDA)
     // ==========================================
     let clockInterval = null;
     function startLiveClock() {
@@ -1385,9 +1473,14 @@
           <!-- CARD KANAN: INFO KARYAWAN + RIWAYAT IZIN/SAKIT/CUTI -->
           <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-sm flex flex-col justify-between">
             <div>
-              <div class="flex items-center gap-2 text-slate-900 font-bold text-sm sm:text-base mb-4">
-                <i data-lucide="user" class="w-5 h-5 text-amberbrand-500"></i>
-                <span>Informasi Karyawan</span>
+              <div class="flex items-center justify-between gap-2 mb-4">
+                <div class="flex items-center gap-2 text-slate-900 font-bold text-sm sm:text-base">
+                  <i data-lucide="user" class="w-5 h-5 text-amberbrand-500"></i>
+                  <span>Informasi Karyawan</span>
+                </div>
+                <button onclick="openChangePasswordModal()" class="text-xs font-bold text-slate-500 hover:text-amberbrand-600 flex items-center gap-1 cursor-pointer">
+                  <i data-lucide="key-round" class="w-3.5 h-3.5"></i><span>Ganti Password</span>
+                </button>
               </div>
               <div class="flex items-center gap-3.5 pb-4 border-b border-slate-100">
                 <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-amber-100 text-amber-800 font-extrabold text-base sm:text-lg flex items-center justify-center shrink-0">${getInitials(u.nama)}</div>
@@ -1431,7 +1524,7 @@
                         <div class="font-bold text-slate-800">${lv.tanggal}</div>
                         <div class="text-[11px] text-slate-500 truncate">${lv.keterangan || '—'}</div>
                       </div>
-                      <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold shrink-0 ${getShiftBadgeClass(lv.jenis)}">${lv.jenis}</span>
+                      <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold shrink-0 border ${getShiftBadgeClass(lv.jenis)}">${lv.jenis}</span>
                     </div>
                   `).join('')}
                 </div>
@@ -1463,7 +1556,7 @@
                       <span class="font-bold text-slate-800">${d.labelShort}</span>
                       ${isToday ? '<span class="text-[9px] sm:text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-amberbrand-500 text-navy-950">Hari Ini</span>' : ''}
                     </div>
-                    <span class="px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-bold ${sCfg.badge}">${sName}</span>
+                    <span class="px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-bold border ${sCfg.badge}">${sName}</span>
                     <span class="text-slate-700 font-medium text-right whitespace-nowrap">${sCfg.full}</span>
                   </div>
                 `;
@@ -1618,7 +1711,7 @@
                     <span class="font-bold text-slate-800">${d.labelFull}</span>
                     ${isToday ? '<span class="text-[9px] sm:text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-amberbrand-500 text-navy-950">Hari Ini</span>' : ''}
                   </div>
-                  <span class="px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-bold ${sCfg.badge}">${sName}</span>
+                  <span class="px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-bold border ${sCfg.badge}">${sName}</span>
                   <span class="text-slate-600 font-medium whitespace-nowrap text-right">${sCfg.full}</span>
                 </div>
               `;
@@ -1645,10 +1738,10 @@
             </div>
             <div class="flex items-center gap-2">
               <select onchange="state.selectedMonth=Number(this.value); renderActivePage();" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-base sm:text-sm font-bold">
-                ${BULAN_NAMES.map((b, idx) => `<option value="${idx}" ${state.selectedMonth===idx?'selected':''}>${b}</option>`).join('')}
+                ${BULAN_NAMES.map((b, idx) => `<option value="${idx}" ${state.selectedMonth === idx ? 'selected' : ''}>${b}</option>`).join('')}
               </select>
               <select onchange="state.selectedYear=Number(this.value); renderActivePage();" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-base sm:text-sm font-bold">
-                ${TAHUN_OPTIONS.map(y => `<option value="${y}" ${state.selectedYear===y?'selected':''}>${y}</option>`).join('')}
+                ${TAHUN_OPTIONS.map(y => `<option value="${y}" ${state.selectedYear === y ? 'selected' : ''}>${y}</option>`).join('')}
               </select>
             </div>
           </div>
@@ -1762,7 +1855,7 @@
       const empWrap = document.getElementById('ot-admin-emp-wrap');
       if (isAdm) {
         const staff = getManageableStaff();
-        document.getElementById('ot-emp-select').innerHTML = staff.map(s => `<option value="${s.id}" ${s.id===state.selectedProrataUserId?'selected':''}>${s.nama} (${s.jabatan})</option>`).join('');
+        document.getElementById('ot-emp-select').innerHTML = staff.map(s => `<option value="${s.id}" ${s.id === state.selectedProrataUserId ? 'selected' : ''}>${s.nama} (${s.jabatan})</option>`).join('');
         empWrap.classList.remove('hidden');
       } else {
         empWrap.classList.add('hidden');
@@ -2095,7 +2188,7 @@
                           person.status_hadir === 'Terlambat' ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-700'
                         }">${cat === 'in_charge' ? 'In Charge' : person.status_hadir}</span>
                       ` : `
-                        <span class="inline-block px-2 py-0.5 rounded text-[10px] font-bold ${getShiftBadgeClass(person.jenisLabel)}">
+                        <span class="inline-block px-2 py-0.5 rounded text-[10px] font-bold border ${getShiftBadgeClass(person.jenisLabel)}">
                           ${person.jenisLabel}
                         </span>
                         <div class="text-[10px] text-slate-500 max-w-[115px] truncate mt-0.5" title="${person.keterangan || ''}">${person.keterangan || ''}</div>
@@ -2347,9 +2440,9 @@
               <i data-lucide="map-pin" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
               <select onchange="state.empLocation=this.value; renderActivePage();"
                 class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-base sm:text-sm font-medium bg-white focus:ring-2 focus:ring-amberbrand-500 focus:outline-none">
-                <option ${state.empLocation==='Semua Lokasi'?'selected':''}>Semua Lokasi</option>
-                <option ${state.empLocation==='Reverse Café · Blok M'?'selected':''}>Reverse Café · Blok M</option>
-                <option ${state.empLocation==='Marketing · PT AHBP'?'selected':''}>Marketing · PT AHBP</option>
+                <option ${state.empLocation === 'Semua Lokasi' ? 'selected' : ''}>Semua Lokasi</option>
+                <option ${state.empLocation === 'Reverse Café · Blok M' ? 'selected' : ''}>Reverse Café · Blok M</option>
+                <option ${state.empLocation === 'Marketing · PT AHBP' ? 'selected' : ''}>Marketing · PT AHBP</option>
               </select>
             </div>
           </div>
@@ -2626,28 +2719,28 @@
 
             <select onchange="savedShiftScrollLeft=0; state.selectedWeekFilter=this.value; renderActivePage();"
               class="col-span-2 sm:col-span-1 w-full sm:w-auto px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-base sm:text-sm font-bold text-slate-800 focus:ring-2 focus:ring-amberbrand-500 focus:outline-none">
-              <option value="all" ${state.selectedWeekFilter==='all'?'selected':''}>Semua Tanggal (1–${allCalDays.length} ${BULAN_SHORT[month]})</option>
-              <option value="w1" ${state.selectedWeekFilter==='w1'?'selected':''}>Minggu 1 (Tgl 1–7 ${BULAN_SHORT[month]})</option>
-              <option value="w2" ${state.selectedWeekFilter==='w2'?'selected':''}>Minggu 2 (Tgl 8–14 ${BULAN_SHORT[month]})</option>
-              <option value="w3" ${state.selectedWeekFilter==='w3'?'selected':''}>Minggu 3 (Tgl 15–21 ${BULAN_SHORT[month]})</option>
-              <option value="w4" ${state.selectedWeekFilter==='w4'?'selected':''}>Minggu 4 (Tgl 22–28 ${BULAN_SHORT[month]})</option>
-              ${allCalDays.length > 28 ? `<option value="w5" ${state.selectedWeekFilter==='w5'?'selected':''}>Minggu 5 (Tgl 29–${allCalDays.length} ${BULAN_SHORT[month]})</option>` : ''}
+              <option value="all" ${state.selectedWeekFilter === 'all' ? 'selected' : ''}>Semua Tanggal (1–${allCalDays.length} ${BULAN_SHORT[month]})</option>
+              <option value="w1" ${state.selectedWeekFilter === 'w1' ? 'selected' : ''}>Minggu 1 (Tgl 1–7 ${BULAN_SHORT[month]})</option>
+              <option value="w2" ${state.selectedWeekFilter === 'w2' ? 'selected' : ''}>Minggu 2 (Tgl 8–14 ${BULAN_SHORT[month]})</option>
+              <option value="w3" ${state.selectedWeekFilter === 'w3' ? 'selected' : ''}>Minggu 3 (Tgl 15–21 ${BULAN_SHORT[month]})</option>
+              <option value="w4" ${state.selectedWeekFilter === 'w4' ? 'selected' : ''}>Minggu 4 (Tgl 22–28 ${BULAN_SHORT[month]})</option>
+              ${allCalDays.length > 28 ? `<option value="w5" ${state.selectedWeekFilter === 'w5' ? 'selected' : ''}>Minggu 5 (Tgl 29–${allCalDays.length} ${BULAN_SHORT[month]})</option>` : ''}
             </select>
 
             <div class="col-span-2 sm:col-span-1 relative">
               <i data-lucide="store" class="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
               <select onchange="state.shiftLocation=this.value; renderActivePage();"
                 class="w-full sm:w-auto pl-10 pr-8 py-2.5 rounded-xl border border-slate-200 bg-white text-base sm:text-sm font-bold text-slate-800 focus:ring-2 focus:ring-amberbrand-500 focus:outline-none">
-                <option ${state.shiftLocation==='Reverse Café · Blok M'?'selected':''}>Reverse Café · Blok M</option>
-                <option ${state.shiftLocation==='Marketing · PT AHBP'?'selected':''}>Marketing · PT AHBP</option>
-                <option ${state.shiftLocation==='Semua Lokasi'?'selected':''}>Semua Lokasi</option>
+                <option ${state.shiftLocation === 'Reverse Café · Blok M' ? 'selected' : ''}>Reverse Café · Blok M</option>
+                <option ${state.shiftLocation === 'Marketing · PT AHBP' ? 'selected' : ''}>Marketing · PT AHBP</option>
+                <option ${state.shiftLocation === 'Semua Lokasi' ? 'selected' : ''}>Semua Lokasi</option>
               </select>
             </div>
           </div>
 
           <div class="flex items-center justify-between sm:justify-end gap-2">
             <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold ${isPublished ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-800 border border-amber-200'}">
-              <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> ${isPublished ? `Terpublikasi` : `Draf`}
+              <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> ${isPublished ? 'Terpublikasi' : 'Draf'}
             </span>
             <div class="inline-flex items-center rounded-xl border border-slate-200 bg-white overflow-hidden">
               <button type="button" onclick="nudgeShiftScroll(-320)" title="Geser Tanggal Sebelumnya" class="px-2.5 py-1.5 text-slate-600 hover:bg-slate-50 border-r border-slate-200 cursor-pointer">
@@ -2906,9 +2999,9 @@
               <i data-lucide="map-pin" class="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
               <select onchange="state.recapLocation=this.value; renderActivePage();"
                 class="w-full sm:w-auto pl-10 pr-8 py-2.5 rounded-xl border border-slate-200 bg-white text-base sm:text-sm font-bold text-slate-800">
-                <option ${state.recapLocation==='Semua Lokasi'?'selected':''}>Semua Lokasi</option>
-                <option ${state.recapLocation==='Reverse Café · Blok M'?'selected':''}>Reverse Café · Blok M</option>
-                <option ${state.recapLocation==='Marketing · PT AHBP'?'selected':''}>Marketing · PT AHBP</option>
+                <option ${state.recapLocation === 'Semua Lokasi' ? 'selected' : ''}>Semua Lokasi</option>
+                <option ${state.recapLocation === 'Reverse Café · Blok M' ? 'selected' : ''}>Reverse Café · Blok M</option>
+                <option ${state.recapLocation === 'Marketing · PT AHBP' ? 'selected' : ''}>Marketing · PT AHBP</option>
               </select>
             </div>
             <button onclick="openOvertimeModal(true)" class="px-3.5 py-2.5 rounded-xl bg-amberbrand-500 hover:bg-amberbrand-400 text-navy-950 font-bold text-xs sm:text-sm flex items-center gap-1.5 cursor-pointer">
@@ -2936,7 +3029,7 @@
                       <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${isLeaveRow ? getShiftBadgeClass(a.status_hadir) : (a.status_hadir === 'Terlambat' ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-700')}">${a.status_hadir || 'Hadir'}</span>
                     </div>
                     <div class="flex items-center justify-between pt-2 border-t border-slate-200/60 text-xs">
-                      <span class="px-2 py-0.5 rounded-md font-bold ${getShiftBadgeClass(a.shift_hari_ini)}">${a.shift_hari_ini || '—'}</span>
+                      <span class="px-2 py-0.5 rounded-md font-bold border ${getShiftBadgeClass(a.shift_hari_ini)}">${a.shift_hari_ini || '—'}</span>
                       <span class="font-semibold text-slate-700">${isLeaveRow ? (a.gps_in || 'Pengajuan tercatat') : `In: <b>${a.clock_in || '—'}</b> · Out: <b>${a.clock_out || '—'}</b>`}</span>
                     </div>
                   </div>
@@ -2968,7 +3061,7 @@
                           <div>${a.lokasi}</div>
                           ${a.gps_in ? `<div class="text-[11px] ${isLeaveRow ? 'text-purple-700' : 'text-emerald-700'} font-semibold">${a.gps_in}</div>` : ''}
                         </td>
-                        <td class="py-3 px-4"><span class="px-2.5 py-1 rounded-lg text-xs font-bold ${getShiftBadgeClass(a.shift_hari_ini)}">${a.shift_hari_ini || '—'}</span></td>
+                        <td class="py-3 px-4"><span class="px-2.5 py-1 rounded-lg text-xs font-bold border ${getShiftBadgeClass(a.shift_hari_ini)}">${a.shift_hari_ini || '—'}</span></td>
                         <td class="py-3 px-4 font-semibold text-slate-800">${a.clock_in || '—'}</td>
                         <td class="py-3 px-4 font-semibold">${a.clock_out || '—'}</td>
                         <td class="py-3 px-4">
@@ -3060,7 +3153,7 @@
                         </div>
                         <div class="text-right">
                           <span class="font-extrabold text-amberbrand-600">+${o.jam} Jam</span>
-                          <div class="text-[10px] font-bold ${o.status==='Disetujui'?'text-emerald-600':'text-slate-400'}">${o.status}</div>
+                          <div class="text-[10px] font-bold ${o.status === 'Disetujui' ? 'text-emerald-600' : 'text-slate-400'}">${o.status}</div>
                         </div>
                       </div>
                     `).join('')}
@@ -3117,8 +3210,8 @@
                       <div>
                         <label class="block text-[11px] text-slate-600 mb-0.5">Skema Tarif</label>
                         <select onchange="updatePayrollLivePreview('${selectedDetail.user_id}', '${periodLabel}', 'metode_lembur', this.value, false); renderActivePage();" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-base sm:text-xs font-bold">
-                          <option value="flat" ${selectedDetail.metode_lembur==='flat'?'selected':''}>Tarif Tetap / Jam</option>
-                          <option value="depnaker" ${selectedDetail.metode_lembur==='depnaker'?'selected':''}>Depnaker (GP / 173)</option>
+                          <option value="flat" ${selectedDetail.metode_lembur === 'flat' ? 'selected' : ''}>Tarif Tetap / Jam</option>
+                          <option value="depnaker" ${selectedDetail.metode_lembur === 'depnaker' ? 'selected' : ''}>Depnaker (GP / 173)</option>
                         </select>
                       </div>
                       <div>
