@@ -1485,7 +1485,11 @@
       btn.textContent = 'Menyimpan...';
 
       try {
-        const res = await callApi({ action: 'saveSalesDaily', record });
+        const res = await callApi({
+          action: 'saveSalesDaily',
+          role: state.currentUser.role,
+          record
+        });
         if (res.status === 'ok') {
           await syncAllDataFromSheets();
           state.salesEditingId = null;
@@ -1510,7 +1514,11 @@
     async function deleteSalesDailyRow(rowId) {
       if (!canInputSales()) return;
       try {
-        const res = await callApi({ action: 'deleteSalesDaily', id: rowId });
+        const res = await callApi({
+          action: 'deleteSalesDaily',
+          role: state.currentUser.role,
+          id: rowId
+        });
         if (res.status === 'ok') {
           await syncAllDataFromSheets();
           showToast('Data sales harian dihapus.');
@@ -1628,6 +1636,7 @@
       try {
         const res = await callApi({
           action: 'saveServiceDistribution',
+          role: state.currentUser.role,
           periode: periodLabel,
           month_key: mKey,
           updated_by: `${state.currentUser.nama} (${state.currentUser.role})`,
