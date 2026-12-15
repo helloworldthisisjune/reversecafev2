@@ -3,25 +3,42 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
-  <title>AHBP Absensi — PT Ananta Hira Boga Pratama</title>
+  <title>Integrated System PT. Ananta Hira Boga Pratama (AHBP Group)</title>
+
+  <!-- Fonts & Icons -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Tailwind Configuration -->
   <script>
     tailwind.config = {
       theme: {
         extend: {
-          fontFamily: { sans: ['"Plus Jakarta Sans"', 'sans-serif'] },
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif']
+          },
           colors: {
-            navy: { 950: '#091224', 900: '#0D192E', 800: '#132340', 700: '#1D335B' },
-            amberbrand: { 400: '#FBBF24', 500: '#F59E0B', 600: '#D97706' }
+            navy: {
+              950: '#091224',
+              900: '#0D192E',
+              800: '#132340',
+              700: '#1D335B'
+            },
+            amberbrand: {
+              400: '#FBBF24',
+              500: '#F59E0B',
+              600: '#D97706'
+            }
           }
         }
       }
-    }
+    };
   </script>
+
+  <!-- Custom Styles -->
   <style>
     body {
       font-family: 'Plus Jakarta Sans', sans-serif;
@@ -29,21 +46,46 @@
       color: #0F172A;
       -webkit-tap-highlight-color: transparent;
     }
+
     .clock-glow {
       box-shadow: 0 0 40px rgba(245, 158, 11, 0.22), inset 0 0 25px rgba(245, 158, 11, 0.12);
     }
+
     .safe-bottom {
       padding-bottom: env(safe-area-inset-bottom, 0px);
     }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94A3B8;
+    }
+
     @media print {
-      .no-print { display: none !important; }
-      body { background: #FFFFFF !important; }
+      .no-print {
+        display: none !important;
+      }
+      body {
+        background: #FFFFFF !important;
+      }
     }
   </style>
 </head>
 <body class="antialiased selection:bg-amber-200 selection:text-navy-900">
 
-  <!-- TOAST NOTIFICATION -->
+  <!-- =========================================================
+       TOAST NOTIFICATION
+       ========================================================= -->
   <div id="toast" class="fixed top-4 left-4 right-4 sm:left-auto sm:right-5 sm:max-w-sm z-50 hidden transition-all duration-200 no-print">
     <div class="flex items-center gap-3 px-4 py-3.5 rounded-2xl shadow-xl border border-slate-200 bg-white text-slate-800 text-sm font-semibold">
       <i id="toast-icon" data-lucide="check-circle-2" class="w-5 h-5 text-emerald-600 shrink-0"></i>
@@ -55,6 +97,7 @@
        VIEW 1: HALAMAN LOGIN
        ========================================================= -->
   <div id="login-view" class="min-h-screen flex flex-col lg:flex-row">
+    <!-- Left Branding Panel -->
     <div class="lg:w-[47%] bg-gradient-to-br from-[#0A1428] via-[#0D1A33] to-[#081020] text-white px-6 py-6 sm:p-8 lg:p-14 flex flex-col justify-between relative overflow-hidden shrink-0">
       <div class="absolute -bottom-24 -left-24 w-96 h-96 bg-amber-500/10 rounded-full blur-3xl pointer-events-none"></div>
       <div class="absolute top-1/3 right-10 w-72 h-72 bg-amber-400/10 rounded-full blur-3xl pointer-events-none"></div>
@@ -91,6 +134,7 @@
       </div>
     </div>
 
+    <!-- Right Form Panel -->
     <div class="flex-1 lg:w-[53%] bg-[#F4F7FA] flex flex-col justify-center items-center px-5 py-7 sm:p-12">
       <div class="w-full max-w-md">
         <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Selamat datang</h2>
@@ -98,18 +142,19 @@
 
         <form id="login-form" class="mt-6 space-y-4" autocomplete="off">
           <div>
-            <label class="block text-sm font-bold text-slate-800 mb-1.5">Email / ID Karyawan</label>
+            <label for="login-identifier" class="block text-sm font-bold text-slate-800 mb-1.5">Email / ID Karyawan</label>
             <input type="text" id="login-identifier" required autocomplete="off" placeholder="Masukkan email atau ID"
               class="w-full px-4 py-3 rounded-xl bg-white border border-slate-200 text-slate-900 text-base sm:text-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amberbrand-500" />
           </div>
 
           <div>
-            <label class="block text-sm font-bold text-slate-800 mb-1.5">Password</label>
+            <label for="login-password" class="block text-sm font-bold text-slate-800 mb-1.5">Password</label>
             <div class="relative">
               <input type="password" id="login-password" required autocomplete="new-password" placeholder="Masukkan password"
                 class="w-full px-4 py-3 pr-12 rounded-xl bg-white border border-slate-200 text-slate-900 text-base sm:text-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amberbrand-500" />
-              <button type="button" onclick="togglePassword()" class="absolute right-3.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600">
-                <i data-lucide="eye" class="w-5 h-5"></i>
+              <button type="button" onclick="togglePassword()" aria-label="Tampilkan atau sembunyikan password"
+                class="absolute right-3.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600 cursor-pointer">
+                <i id="login-password-icon" data-lucide="eye" class="w-5 h-5"></i>
               </button>
             </div>
           </div>
@@ -179,7 +224,7 @@
       </div>
     </div>
 
-    <!-- Desktop Sidebar Kiri -->
+    <!-- Desktop Sidebar -->
     <aside id="sidebar" class="hidden lg:flex w-64 bg-navy-900 text-white flex-col justify-between shrink-0 sticky top-0 h-screen no-print">
       <div>
         <div class="p-6 flex items-center gap-3">
@@ -204,7 +249,7 @@
       </div>
     </aside>
 
-    <!-- Konten Utama -->
+    <!-- Main Area -->
     <div class="flex-1 flex flex-col min-w-0">
       <header class="hidden lg:flex bg-white border-b border-slate-200/80 px-8 h-16 items-center justify-between sticky top-0 z-20 no-print">
         <h1 id="topbar-title" class="text-lg font-bold text-slate-900">Portal AHBP</h1>
@@ -232,21 +277,22 @@
   <!-- =========================================================
        DRAWER / BOTTOM SHEET: TAMBAH & EDIT KARYAWAN
        ========================================================= -->
-  <div id="employee-drawer-overlay" class="fixed inset-0 bg-slate-900/50 z-50 hidden flex items-end sm:items-stretch sm:justify-end no-print">
+  <div id="employee-drawer-overlay" onclick="if (event.target === this) closeEmployeeDrawer()"
+    class="fixed inset-0 bg-slate-900/50 z-50 hidden flex items-end sm:items-stretch sm:justify-end no-print">
     <div class="w-full sm:max-w-md bg-white rounded-t-3xl sm:rounded-none max-h-[92vh] sm:max-h-full sm:h-full shadow-2xl flex flex-col justify-between overflow-hidden">
       <div class="overflow-y-auto flex-1">
         <div class="px-5 sm:px-6 py-4 sm:py-5 border-b border-slate-100 flex items-center justify-between sticky top-0 bg-white z-10">
           <h3 id="drawer-title" class="text-lg sm:text-xl font-extrabold text-slate-900">Tambah Karyawan</h3>
-          <button onclick="closeEmployeeDrawer()" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <button onclick="closeEmployeeDrawer()" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
             <i data-lucide="x" class="w-5 h-5"></i>
           </button>
         </div>
 
         <div class="grid grid-cols-2 border-b border-slate-200 px-5 sm:px-6 bg-white sticky top-[61px] sm:top-[69px] z-10">
-          <button id="tab-drawer-profil" onclick="switchDrawerTab('profil')" class="py-3 text-sm font-bold border-b-2 border-amberbrand-500 text-slate-900 cursor-pointer">
+          <button type="button" id="tab-drawer-profil" onclick="switchDrawerTab('profil')" class="py-3 text-sm font-bold border-b-2 border-amberbrand-500 text-slate-900 cursor-pointer">
             Profil & Akun
           </button>
-          <button id="tab-drawer-gaji" onclick="switchDrawerTab('gaji')" class="py-3 text-sm font-bold border-b-2 border-transparent text-slate-500 cursor-pointer">
+          <button type="button" id="tab-drawer-gaji" onclick="switchDrawerTab('gaji')" class="py-3 text-sm font-bold border-b-2 border-transparent text-slate-500 cursor-pointer">
             Gaji & Prorata
           </button>
         </div>
@@ -364,8 +410,8 @@
             <div id="delete-emp-confirm" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 space-y-2.5">
               <p class="text-xs font-semibold text-rose-800 text-center">Yakin ingin menghapus akun ini secara permanen?</p>
               <div class="grid grid-cols-2 gap-2">
-                <button type="button" onclick="toggleDeleteConfirm(false)" class="py-2 rounded-lg bg-white border border-slate-200 text-xs font-bold text-slate-700">Batal</button>
-                <button type="button" onclick="deleteCurrentEmployee()" class="py-2 rounded-lg bg-rose-600 text-white text-xs font-bold">Ya, Hapus</button>
+                <button type="button" onclick="toggleDeleteConfirm(false)" class="py-2 rounded-lg bg-white border border-slate-200 text-xs font-bold text-slate-700 cursor-pointer">Batal</button>
+                <button type="button" id="confirm-delete-emp-btn" onclick="deleteCurrentEmployee()" class="py-2 rounded-lg bg-rose-600 text-white text-xs font-bold cursor-pointer">Ya, Hapus</button>
               </div>
             </div>
           </div>
@@ -373,7 +419,7 @@
       </div>
 
       <div class="p-4 sm:p-6 border-t border-slate-100 grid grid-cols-2 gap-3 bg-white safe-bottom">
-        <button type="button" onclick="closeEmployeeDrawer()" class="py-3 px-4 rounded-xl border border-slate-200 text-slate-700 font-bold text-sm hover:bg-slate-50 transition">
+        <button type="button" onclick="closeEmployeeDrawer()" class="py-3 px-4 rounded-xl border border-slate-200 text-slate-700 font-bold text-sm hover:bg-slate-50 transition cursor-pointer">
           Batal
         </button>
         <button type="button" id="save-emp-btn" onclick="submitEmployeeForm()" class="py-3 px-4 rounded-xl bg-amberbrand-500 hover:bg-amberbrand-400 text-navy-950 font-bold text-sm shadow-sm transition cursor-pointer">
@@ -384,16 +430,17 @@
   </div>
 
   <!-- =========================================================
-       MODAL PENGAJUAN IZIN / SAKIT / CUTI (KARYAWAN & SUPER ADMIN)
+       MODAL PENGAJUAN IZIN / SAKIT / CUTI
        ========================================================= -->
-  <div id="leave-modal" class="fixed inset-0 bg-slate-900/50 z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4 no-print">
+  <div id="leave-modal" onclick="if (event.target === this) closeLeaveModal()"
+    class="fixed inset-0 bg-slate-900/50 z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4 no-print">
     <div class="bg-white rounded-t-3xl sm:rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100 safe-bottom">
       <div class="flex items-center justify-between pb-3.5 border-b border-slate-100">
         <div>
           <h3 id="leave-modal-title" class="font-extrabold text-lg text-slate-900">Ajukan Izin / Sakit / Cuti</h3>
           <p id="leave-modal-sub" class="text-xs text-slate-500">Otomatis memperbarui Jadwal Shift, Absensi & Live Monitoring.</p>
         </div>
-        <button onclick="closeLeaveModal()" class="p-1.5 text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+        <button onclick="closeLeaveModal()" class="p-1.5 text-slate-400 hover:text-slate-700 cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
       <form id="leave-form" class="mt-4 space-y-3.5 text-sm">
         <div id="leave-emp-wrap">
@@ -423,7 +470,7 @@
           <textarea id="leave-note" rows="2" required placeholder="Contoh: Demam & istirahat dokter / Cuti tahunan" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-base sm:text-sm"></textarea>
         </div>
         <div class="pt-2 grid grid-cols-2 sm:flex sm:justify-end gap-2">
-          <button type="button" onclick="closeLeaveModal()" class="px-4 py-2.5 rounded-xl border border-slate-200 font-bold text-xs">Batal</button>
+          <button type="button" onclick="closeLeaveModal()" class="px-4 py-2.5 rounded-xl border border-slate-200 font-bold text-xs cursor-pointer">Batal</button>
           <button type="submit" id="leave-submit-btn" class="px-5 py-2.5 rounded-xl bg-amberbrand-500 text-navy-950 font-bold text-xs cursor-pointer">Kirim & Update Jadwal</button>
         </div>
       </form>
@@ -431,16 +478,17 @@
   </div>
 
   <!-- =========================================================
-       MODAL INPUT / AJUKAN LEMBUR (KARYAWAN, FINANCE & SUPER ADMIN)
+       MODAL INPUT / AJUKAN LEMBUR
        ========================================================= -->
-  <div id="overtime-modal" class="fixed inset-0 bg-slate-900/50 z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4 no-print">
+  <div id="overtime-modal" onclick="if (event.target === this) closeOvertimeModal()"
+    class="fixed inset-0 bg-slate-900/50 z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4 no-print">
     <div class="bg-white rounded-t-3xl sm:rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100 safe-bottom">
       <div class="flex items-center justify-between pb-3.5 border-b border-slate-100">
         <div>
           <h3 id="ot-modal-title" class="font-extrabold text-lg text-slate-900">Ajukan Klaim Lembur</h3>
           <p id="ot-modal-sub" class="text-xs text-slate-500">Data akan tersimpan langsung ke Google Sheets.</p>
         </div>
-        <button onclick="closeOvertimeModal()" class="p-1.5 text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+        <button onclick="closeOvertimeModal()" class="p-1.5 text-slate-400 hover:text-slate-700 cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
       <form id="ot-form" class="mt-4 space-y-3.5 text-sm">
         <div id="ot-admin-emp-wrap" class="hidden">
@@ -462,7 +510,7 @@
           <textarea id="ot-note" rows="3" required placeholder="Contoh: Handle antrean event & closing stok akhir bulan" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-base sm:text-sm"></textarea>
         </div>
         <div class="pt-2 grid grid-cols-2 sm:flex sm:justify-end gap-2">
-          <button type="button" onclick="closeOvertimeModal()" class="px-4 py-2.5 rounded-xl border border-slate-200 font-bold text-xs">Batal</button>
+          <button type="button" onclick="closeOvertimeModal()" class="px-4 py-2.5 rounded-xl border border-slate-200 font-bold text-xs cursor-pointer">Batal</button>
           <button type="submit" id="ot-submit-btn" class="px-5 py-2.5 rounded-xl bg-amberbrand-500 text-navy-950 font-bold text-xs cursor-pointer">Kirim Pengajuan</button>
         </div>
       </form>
@@ -470,16 +518,17 @@
   </div>
 
   <!-- =========================================================
-       MODAL GANTI PASSWORD (SINKRON DENGAN action: 'changePassword')
+       MODAL GANTI PASSWORD
        ========================================================= -->
-  <div id="password-modal" class="fixed inset-0 bg-slate-900/50 z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4 no-print">
+  <div id="password-modal" onclick="if (event.target === this) closeChangePasswordModal()"
+    class="fixed inset-0 bg-slate-900/50 z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4 no-print">
     <div class="bg-white rounded-t-3xl sm:rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100 safe-bottom">
       <div class="flex items-center justify-between pb-3.5 border-b border-slate-100">
         <div>
           <h3 class="font-extrabold text-lg text-slate-900">Ganti Password Akun</h3>
           <p class="text-xs text-slate-500">Perubahan langsung tersinkron ke Google Sheets.</p>
         </div>
-        <button onclick="closeChangePasswordModal()" class="p-1.5 text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+        <button onclick="closeChangePasswordModal()" class="p-1.5 text-slate-400 hover:text-slate-700 cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
       <form id="password-form" class="mt-4 space-y-3.5 text-sm">
         <div>
@@ -495,7 +544,7 @@
           <input type="password" id="cp-confirm" required minlength="4" placeholder="Ulangi password baru" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-base sm:text-sm" />
         </div>
         <div class="pt-2 grid grid-cols-2 sm:flex sm:justify-end gap-2">
-          <button type="button" onclick="closeChangePasswordModal()" class="px-4 py-2.5 rounded-xl border border-slate-200 font-bold text-xs">Batal</button>
+          <button type="button" onclick="closeChangePasswordModal()" class="px-4 py-2.5 rounded-xl border border-slate-200 font-bold text-xs cursor-pointer">Batal</button>
           <button type="submit" id="cp-submit-btn" class="px-5 py-2.5 rounded-xl bg-amberbrand-500 text-navy-950 font-bold text-xs cursor-pointer">Simpan Password</button>
         </div>
       </form>
@@ -505,7 +554,8 @@
   <!-- =========================================================
        MODAL SLIP GAJI LENGKAP
        ========================================================= -->
-  <div id="payslip-modal" class="fixed inset-0 bg-slate-900/50 z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4">
+  <div id="payslip-modal" onclick="if (event.target === this) closePayslipModal()"
+    class="fixed inset-0 bg-slate-900/50 z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-white rounded-t-3xl sm:rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-100 safe-bottom max-h-[92vh] overflow-y-auto">
       <div class="flex items-center justify-between pb-4 border-b border-slate-100">
         <div class="flex items-center gap-2.5">
@@ -515,25 +565,25 @@
             <div class="text-xs text-slate-500">PT Ananta Hira Boga Pratama</div>
           </div>
         </div>
-        <button onclick="closePayslipModal()" class="p-1.5 text-slate-400 hover:text-slate-700 no-print"><i data-lucide="x" class="w-5 h-5"></i></button>
+        <button onclick="closePayslipModal()" class="p-1.5 text-slate-400 hover:text-slate-700 no-print cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
       <div id="payslip-body" class="py-4 space-y-2.5 text-xs sm:text-sm"></div>
       <div class="pt-4 border-t border-slate-100 grid grid-cols-2 sm:flex sm:justify-end gap-2 no-print">
-        <button onclick="window.print()" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 font-bold text-xs hover:bg-slate-50">Cetak / PDF</button>
-        <button onclick="closePayslipModal()" class="px-4 py-2.5 rounded-xl bg-amberbrand-500 text-navy-950 font-bold text-xs">Tutup</button>
+        <button onclick="window.print()" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 font-bold text-xs hover:bg-slate-50 cursor-pointer">Cetak / PDF</button>
+        <button onclick="closePayslipModal()" class="px-4 py-2.5 rounded-xl bg-amberbrand-500 text-navy-950 font-bold text-xs cursor-pointer">Tutup</button>
       </div>
     </div>
   </div>
 
+  <!-- =========================================================
+       APPLICATION SCRIPT
+       ========================================================= -->
   <script>
     // =========================================================================
-    // URL WEB APP GOOGLE APPS SCRIPT (/exec)
+    // 1. KONFIGURASI & KONSTANTA
     // =========================================================================
     const API_URL = "https://script.google.com/macros/s/AKfycbxhOlZaKMBVb8jPr8jeR_yaMkPjr06lMfWvtLA4Oaf44C4G2XaSo1SAmuTeE48mlfC9GQ/exec";
 
-    // =========================================================================
-    // KONFIGURASI DEFAULT GPS (SELARAS DENGAN DEFAULT_GPS_CONFIG DI code.gs)
-    // =========================================================================
     const DEFAULT_GPS_SETTINGS = {
       targetLat: -6.241269312170562,
       targetLng: 106.80368763191417,
@@ -541,9 +591,6 @@
       gpsLockEnabled: true
     };
 
-    // =========================================================================
-    // KONFIGURASI HAK AKSES PER ROLE (RBAC)
-    // =========================================================================
     const ROLE_PERMISSIONS = {
       'Super Admin': {
         defaultPage: 'data-karyawan',
@@ -579,14 +626,6 @@
       }
     };
 
-    function getRoleConfig(role) {
-      return ROLE_PERMISSIONS[role] || ROLE_PERMISSIONS['Karyawan'];
-    }
-
-    function getManageableStaff() {
-      return (db.users || []).filter(u => String(u.role || '').trim() !== 'Super Admin');
-    }
-
     const SHIFT_CONFIG = {
       'Morning':   { short: '07.00–16.00', full: '07.00–16.00 WIB', startMins: 7 * 60,  badge: 'bg-sky-100 text-sky-900 border-sky-200' },
       'Middle':    { short: '11.00–20.00', full: '11.00–20.00 WIB', startMins: 11 * 60, badge: 'bg-indigo-100 text-indigo-900 border-indigo-200' },
@@ -608,7 +647,10 @@
     const HARI_SHORT = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
     const TAHUN_OPTIONS = [2026, 2027, 2028];
 
-    let db = {
+    // =========================================================================
+    // 2. DATA STORE & APPLICATION STATE
+    // =========================================================================
+    const db = {
       users: [],
       schedulesByMonth: {},
       publishedMonths: {},
@@ -623,7 +665,7 @@
     const defaultYear = TAHUN_OPTIONS.includes(nowInit.getFullYear()) ? nowInit.getFullYear() : 2026;
     const defaultMonth = TAHUN_OPTIONS.includes(nowInit.getFullYear()) ? nowInit.getMonth() : 11;
 
-    let state = {
+    const state = {
       selectedRole: 'Karyawan',
       currentUser: null,
       activePage: 'beranda',
@@ -644,10 +686,20 @@
     };
 
     let savedShiftScrollLeft = null;
+    let clockInterval = null;
 
-    // ==========================================
-    // NORMALISASI DATA SHEETS
-    // ==========================================
+    // =========================================================================
+    // 3. UTILITIES, SANITIZATION & FORMATTERS
+    // =========================================================================
+    function esc(val) {
+      return String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
     function normId(val) {
       return String(val ?? '').trim();
     }
@@ -678,6 +730,11 @@
       return str;
     }
 
+    function getTodayISO() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
     function getMonthKey(year, monthIndex) {
       return `${year}-${String(monthIndex + 1).padStart(2, '0')}`;
     }
@@ -696,9 +753,70 @@
       return out;
     }
 
-    // ==========================================
-    // FUNGSI GPS & HAVERSINE
-    // ==========================================
+    function formatRupiah(num) {
+      return 'Rp' + Math.round(Number(num || 0)).toLocaleString('id-ID');
+    }
+
+    function getInitials(name) {
+      return (name || 'U')
+        .replace(/\(.*\)/g, '')
+        .trim()
+        .split(' ')
+        .filter(Boolean)
+        .slice(0, 2)
+        .map(n => n[0])
+        .join('')
+        .toUpperCase() || 'U';
+    }
+
+    function getFormattedDateID() {
+      return new Intl.DateTimeFormat('id-ID', {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric'
+      }).format(new Date());
+    }
+
+    function getShiftBadgeClass(shift) {
+      return (SHIFT_CONFIG[shift] || SHIFT_CONFIG['Libur']).badge;
+    }
+
+    function getRoleConfig(role) {
+      return ROLE_PERMISSIONS[role] || ROLE_PERMISSIONS['Karyawan'];
+    }
+
+    function getManageableStaff() {
+      return (db.users || []).filter(u => String(u.role || '').trim() !== 'Super Admin');
+    }
+
+    function showToast(msg, isError = false) {
+      const toast = document.getElementById('toast');
+      const icon = document.getElementById('toast-icon');
+      document.getElementById('toast-msg').textContent = msg;
+      icon.setAttribute('data-lucide', isError ? 'alert-circle' : 'check-circle-2');
+      icon.className = isError ? 'w-5 h-5 text-rose-600 shrink-0' : 'w-5 h-5 text-emerald-600 shrink-0';
+      lucide.createIcons();
+      toast.classList.remove('hidden');
+      clearTimeout(toast._hideTimer);
+      toast._hideTimer = setTimeout(() => toast.classList.add('hidden'), 4200);
+    }
+
+    function closeAllModals() {
+      closeEmployeeDrawer();
+      closeLeaveModal();
+      closeOvertimeModal();
+      closeChangePasswordModal();
+      closePayslipModal();
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeAllModals();
+    });
+
+    // =========================================================================
+    // 4. GPS & API SERVICE (GOOGLE SHEETS)
+    // =========================================================================
     function getActiveGpsConfig() {
       const s = db.settings || {};
       const lat = Number(s.targetLat ?? s.lat ?? DEFAULT_GPS_SETTINGS.targetLat);
@@ -784,9 +902,6 @@
       }
     }
 
-    // ==========================================
-    // API & SINKRONISASI GOOGLE SHEETS (code.gs)
-    // ==========================================
     async function callApi(payload) {
       const res = await fetch(API_URL, {
         method: 'POST',
@@ -877,9 +992,9 @@
       }
     }
 
-    // ==========================================
-    // KALKULATOR PAYROLL & LEMBUR (SELARAS computePayrollRow DI code.gs)
-    // ==========================================
+    // =========================================================================
+    // 5. KALKULATOR PAYROLL & KALENDER SHIFT
+    // =========================================================================
     function recalcPayrollObject(d) {
       const gp = Number(d.gaji_pokok || 0);
       const acuan = Math.max(1, Number(d.hari_acuan || 1));
@@ -963,14 +1078,6 @@
         izin: vals.filter(v => v === 'Izin').length,
         cuti: vals.filter(v => v === 'Cuti').length
       };
-    }
-
-    // ==========================================
-    // KALENDER & PENJADWALAN PER BULAN / TAHUN
-    // ==========================================
-    function getTodayISO() {
-      const d = new Date();
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     }
 
     function getCalendarDaysInMonth(year, monthIndex) {
@@ -1067,32 +1174,9 @@
       return calDays;
     }
 
-    // ==========================================
-    // HELPERS
-    // ==========================================
-    function formatRupiah(num) { return 'Rp' + Math.round(Number(num || 0)).toLocaleString('id-ID'); }
-    function getInitials(name) { return (name || 'U').replace(/\(.*\)/g, '').trim().split(' ').filter(Boolean).slice(0, 2).map(n => n[0]).join('').toUpperCase() || 'U'; }
-    function getFormattedDateID() {
-      return new Intl.DateTimeFormat('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date());
-    }
-    function getShiftBadgeClass(shift) {
-      return (SHIFT_CONFIG[shift] || SHIFT_CONFIG['Libur']).badge;
-    }
-
-    function showToast(msg, isError = false) {
-      const toast = document.getElementById('toast');
-      const icon = document.getElementById('toast-icon');
-      document.getElementById('toast-msg').textContent = msg;
-      icon.setAttribute('data-lucide', isError ? 'alert-circle' : 'check-circle-2');
-      icon.className = isError ? 'w-5 h-5 text-rose-600 shrink-0' : 'w-5 h-5 text-emerald-600 shrink-0';
-      lucide.createIcons();
-      toast.classList.remove('hidden');
-      setTimeout(() => toast.classList.add('hidden'), 4200);
-    }
-
-    // ==========================================
-    // AUTENTIKASI, GANTI PASSWORD & NAVIGASI
-    // ==========================================
+    // =========================================================================
+    // 6. AUTENTIKASI, GANTI PASSWORD & NAVIGASI
+    // =========================================================================
     function selectLoginRole(role) {
       state.selectedRole = role;
       document.querySelectorAll('[data-role-pill]').forEach(btn => {
@@ -1105,7 +1189,13 @@
 
     function togglePassword() {
       const inp = document.getElementById('login-password');
-      inp.type = inp.type === 'password' ? 'text' : 'password';
+      const icon = document.getElementById('login-password-icon');
+      const showing = inp.type === 'text';
+      inp.type = showing ? 'password' : 'text';
+      if (icon) {
+        icon.setAttribute('data-lucide', showing ? 'eye' : 'eye-off');
+        lucide.createIcons();
+      }
     }
 
     function openChangePasswordModal() {
@@ -1219,6 +1309,7 @@
 
     function logout() {
       if (clockInterval) clearInterval(clockInterval);
+      closeAllModals();
       state.currentUser = null;
       state.gpsStatus = null;
       savedShiftScrollLeft = null;
@@ -1245,13 +1336,13 @@
       sideNav.innerHTML = menus.map(m => {
         const active = state.activePage === m.id;
         return `
-          <button onclick="navigateTo('${m.id}', '${m.label}')"
+          <button onclick="navigateTo('${m.id}', '${esc(m.label)}')"
             class="w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-semibold transition cursor-pointer ${
               active ? 'bg-amberbrand-500/20 text-amberbrand-400 border border-amberbrand-500/30' : 'text-slate-300 hover:bg-white/5 hover:text-white'
             }">
             <span class="flex items-center gap-3">
               <i data-lucide="${m.icon}" class="w-4 h-4 ${active ? 'text-amberbrand-400' : 'text-slate-400'}"></i>
-              <span>${m.label}</span>
+              <span>${esc(m.label)}</span>
             </span>
             ${m.badge ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amberbrand-500 text-navy-950">${m.badge}</span>` : ''}
           </button>
@@ -1261,8 +1352,8 @@
       mobNav.innerHTML = menus.map(m => {
         const active = state.activePage === m.id;
         return `
-          <button onclick="navigateTo('${m.id}', '${m.label}')"
-            class="flex flex-col items-center justify-center gap-1 text-[11px] font-bold transition relative ${
+          <button onclick="navigateTo('${m.id}', '${esc(m.label)}')"
+            class="flex flex-col items-center justify-center gap-1 text-[11px] font-bold transition relative cursor-pointer ${
               active ? 'text-navy-900' : 'text-slate-400 hover:text-slate-600'
             }">
             ${active ? '<span class="absolute top-0 w-10 h-1 rounded-b-full bg-amberbrand-500"></span>' : ''}
@@ -1270,7 +1361,7 @@
               <i data-lucide="${m.icon}" class="w-5 h-5 ${active ? 'text-amberbrand-600' : 'text-slate-400'}"></i>
               ${m.badge ? `<span class="absolute -top-1.5 -right-2 w-4 h-4 rounded-full bg-amberbrand-500 text-navy-950 text-[9px] font-extrabold flex items-center justify-center">${m.badge}</span>` : ''}
             </div>
-            <span>${m.shortLabel}</span>
+            <span>${esc(m.shortLabel)}</span>
           </button>
         `;
       }).join('');
@@ -1326,10 +1417,9 @@
       lucide.createIcons();
     }
 
-    // ==========================================
-    // HALAMAN KARYAWAN (BERANDA)
-    // ==========================================
-    let clockInterval = null;
+    // =========================================================================
+    // 7. HALAMAN KARYAWAN (BERANDA, SHIFT & GAJI)
+    // =========================================================================
     function startLiveClock() {
       if (clockInterval) clearInterval(clockInterval);
       const update = () => {
@@ -1379,7 +1469,7 @@
       return `
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5 sm:mb-6">
           <div>
-            <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Halo, ${firstName}</h2>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Halo, ${esc(firstName)}</h2>
             <p class="text-slate-500 text-xs sm:text-sm mt-0.5">${getFormattedDateID()}</p>
           </div>
           <button onclick="openLeaveModal(false)"
@@ -1390,6 +1480,7 @@
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6">
+          <!-- Card Absensi Hari Ini -->
           <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 flex flex-col justify-between shadow-sm">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="flex items-center gap-2 text-slate-900 font-bold text-sm sm:text-base">
@@ -1397,7 +1488,7 @@
                 <span>Absensi Hari Ini</span>
               </div>
               <div class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl border text-[11px] sm:text-xs font-extrabold ${todayShiftCfg.badge}">
-                <span>Status / Shift: ${todayShiftName}</span>
+                <span>Status / Shift: ${esc(todayShiftName)}</span>
                 ${todayShiftCfg.short && !['Sakit', 'Izin', 'Cuti'].includes(todayShiftName) ? `<span class="opacity-80">(${todayShiftCfg.short})</span>` : ''}
               </div>
             </div>
@@ -1414,12 +1505,12 @@
                 <i data-lucide="${isLeaveToday ? 'file-check-2' : (hasIn ? 'check-circle-2' : 'clock')}" class="w-3.5 h-3.5"></i>
                 <span>${
                   isLeaveToday
-                    ? `Tercatat ${myTodayLeave?.jenis || myToday.status_hadir}: ${myTodayLeave?.keterangan || 'Jadwal diperbarui otomatis'}`
-                    : (hasOut ? `Sudah Clock Out (${myToday.status_hadir || 'Hadir'})` : (hasIn ? `Sudah Clock In — ${myToday.status_hadir || 'Hadir'}` : 'Belum Clock In'))
+                    ? `Tercatat ${esc(myTodayLeave?.jenis || myToday.status_hadir)}: ${esc(myTodayLeave?.keterangan || 'Jadwal diperbarui otomatis')}`
+                    : (hasOut ? `Sudah Clock Out (${esc(myToday.status_hadir || 'Hadir')})` : (hasIn ? `Sudah Clock In — ${esc(myToday.status_hadir || 'Hadir')}` : 'Belum Clock In'))
                 }</span>
               </div>
 
-              <!-- STATUS LOCK GPS -->
+              <!-- Status Lock GPS -->
               <div id="gps-status-box" class="mt-3 p-3 rounded-xl border text-xs flex flex-wrap items-center justify-between gap-2 text-left ${
                 !g
                   ? 'bg-slate-50 border-slate-200/80 text-slate-600'
@@ -1431,7 +1522,7 @@
                     ${!g
                       ? `Lock GPS Aktif (Radius maks. ${gpsCfg.radiusMeters}m dari lokasi kerja)`
                       : (g.error
-                          ? g.error
+                          ? esc(g.error)
                           : (g.ok
                               ? `Dalam Radius Kerja (${g.distance}m / maks. ${g.radius}m)`
                               : `Di Luar Radius (${g.distance}m dari lokasi, batas ${g.radius}m)`))}
@@ -1445,23 +1536,23 @@
               <div class="grid grid-cols-2 divide-x divide-slate-200 mt-4 pt-4 border-t border-slate-100">
                 <div>
                   <div class="text-xs text-slate-500 font-medium">Clock In</div>
-                  <div class="text-base sm:text-lg font-extrabold text-slate-900 mt-0.5">${myToday.clock_in || '—'}</div>
+                  <div class="text-base sm:text-lg font-extrabold text-slate-900 mt-0.5">${esc(myToday.clock_in || '—')}</div>
                 </div>
                 <div>
                   <div class="text-xs text-slate-500 font-medium">Clock Out</div>
-                  <div class="text-base sm:text-lg font-extrabold text-slate-900 mt-0.5">${myToday.clock_out || '—'}</div>
+                  <div class="text-base sm:text-lg font-extrabold text-slate-900 mt-0.5">${esc(myToday.clock_out || '—')}</div>
                 </div>
               </div>
             </div>
 
             <div class="grid grid-cols-2 gap-3">
-              <button id="btn-clock-in" onclick="doClock('in', '${todayShiftName}')" ${(hasIn || isLeaveToday) ? 'disabled' : ''}
+              <button id="btn-clock-in" onclick="doClock('in', '${esc(todayShiftName)}')" ${(hasIn || isLeaveToday) ? 'disabled' : ''}
                 class="py-3.5 px-4 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition ${
                   (hasIn || isLeaveToday) ? 'bg-slate-100 text-slate-400 cursor-not-allowed' : 'bg-amberbrand-500 hover:bg-amberbrand-400 active:scale-[0.98] text-navy-950 cursor-pointer shadow-sm'
                 }">
                 <i data-lucide="check" class="w-4 h-4"></i><span>Clock In</span>
               </button>
-              <button id="btn-clock-out" onclick="doClock('out', '${todayShiftName}')" ${(!hasIn || hasOut || isLeaveToday) ? 'disabled' : ''}
+              <button id="btn-clock-out" onclick="doClock('out', '${esc(todayShiftName)}')" ${(!hasIn || hasOut || isLeaveToday) ? 'disabled' : ''}
                 class="py-3.5 px-4 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition ${
                   (!hasIn || hasOut || isLeaveToday) ? 'bg-slate-100 text-slate-400 cursor-not-allowed' : 'bg-amberbrand-500 hover:bg-amberbrand-400 active:scale-[0.98] text-navy-950 cursor-pointer shadow-sm'
                 }">
@@ -1470,7 +1561,7 @@
             </div>
           </div>
 
-          <!-- CARD KANAN: INFO KARYAWAN + RIWAYAT IZIN/SAKIT/CUTI -->
+          <!-- Card Info Karyawan & Riwayat Izin -->
           <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-sm flex flex-col justify-between">
             <div>
               <div class="flex items-center justify-between gap-2 mb-4">
@@ -1485,13 +1576,12 @@
               <div class="flex items-center gap-3.5 pb-4 border-b border-slate-100">
                 <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-amber-100 text-amber-800 font-extrabold text-base sm:text-lg flex items-center justify-center shrink-0">${getInitials(u.nama)}</div>
                 <div class="min-w-0">
-                  <div class="text-base sm:text-lg font-extrabold text-slate-900 truncate">${u.nama}</div>
-                  <div class="text-xs sm:text-sm text-slate-500 font-medium">${uid} · ${u.jabatan}</div>
-                  <div class="text-xs text-slate-400 truncate">${u.lokasi}</div>
+                  <div class="text-base sm:text-lg font-extrabold text-slate-900 truncate">${esc(u.nama)}</div>
+                  <div class="text-xs sm:text-sm text-slate-500 font-medium">${esc(uid)} · ${esc(u.jabatan)}</div>
+                  <div class="text-xs text-slate-400 truncate">${esc(u.lokasi)}</div>
                 </div>
               </div>
 
-              <!-- RINGKASAN KEHADIRAN & IZIN BULAN INI -->
               <div class="grid grid-cols-4 gap-2 my-4 text-center">
                 <div class="p-2 rounded-xl bg-emerald-50/70 border border-emerald-100">
                   <div class="text-base font-extrabold text-emerald-700">${monthBreakdown.hadir}</div>
@@ -1511,7 +1601,6 @@
                 </div>
               </div>
 
-              <!-- RIWAYAT PENGAJUAN IZIN / SAKIT / CUTI TERBARU -->
               <div class="pt-3 border-t border-slate-100">
                 <div class="flex items-center justify-between mb-2">
                   <span class="text-xs font-extrabold text-slate-800 uppercase tracking-wider">Riwayat Izin / Sakit / Cuti</span>
@@ -1521,10 +1610,10 @@
                   ${myLeaves.length === 0 ? `<div class="text-xs text-slate-400 py-2">Belum ada riwayat izin, sakit, atau cuti.</div>` : myLeaves.map(lv => `
                     <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between gap-2 text-xs">
                       <div class="min-w-0">
-                        <div class="font-bold text-slate-800">${lv.tanggal}</div>
-                        <div class="text-[11px] text-slate-500 truncate">${lv.keterangan || '—'}</div>
+                        <div class="font-bold text-slate-800">${esc(lv.tanggal)}</div>
+                        <div class="text-[11px] text-slate-500 truncate">${esc(lv.keterangan || '—')}</div>
                       </div>
-                      <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold shrink-0 border ${getShiftBadgeClass(lv.jenis)}">${lv.jenis}</span>
+                      <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold shrink-0 border ${getShiftBadgeClass(lv.jenis)}">${esc(lv.jenis)}</span>
                     </div>
                   `).join('')}
                 </div>
@@ -1532,6 +1621,7 @@
             </div>
           </div>
 
+          <!-- Card Jadwal Shift 7 Hari -->
           <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-sm">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
               <div class="flex items-center gap-2 text-slate-900 font-bold text-sm sm:text-base">
@@ -1556,7 +1646,7 @@
                       <span class="font-bold text-slate-800">${d.labelShort}</span>
                       ${isToday ? '<span class="text-[9px] sm:text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-amberbrand-500 text-navy-950">Hari Ini</span>' : ''}
                     </div>
-                    <span class="px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-bold border ${sCfg.badge}">${sName}</span>
+                    <span class="px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-bold border ${sCfg.badge}">${esc(sName)}</span>
                     <span class="text-slate-700 font-medium text-right whitespace-nowrap">${sCfg.full}</span>
                   </div>
                 `;
@@ -1564,6 +1654,7 @@
             </div>
           </div>
 
+          <!-- Card Estimasi Gaji -->
           <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 flex flex-col justify-between shadow-sm">
             <div>
               <div class="flex items-center justify-between gap-2 mb-4">
@@ -1577,14 +1668,14 @@
                 <div class="flex items-center justify-between">
                   <span class="text-xs sm:text-sm font-bold text-slate-800">${curPeriod}</span>
                   <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold ${myPayroll.status === 'Disetujui' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-800 border border-amber-200'}">
-                    ${myPayroll.status}
+                    ${esc(myPayroll.status)}
                   </span>
                 </div>
                 <div class="text-xs text-slate-500 mt-3">Take Home Pay (Lembur: ${myPayroll.jam_lembur} jam)</div>
                 <div class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-0.5">${formatRupiah(myPayroll.take_home_pay)}</div>
               </div>
             </div>
-            <button onclick="openPayslipModal('${uid}', '${curPeriod}')" class="mt-4 w-full py-3.5 px-4 rounded-xl bg-amberbrand-500 hover:bg-amberbrand-400 active:scale-[0.98] text-navy-950 font-bold text-sm flex items-center justify-center gap-2 transition cursor-pointer">
+            <button onclick="openPayslipModal('${esc(uid)}', '${esc(curPeriod)}')" class="mt-4 w-full py-3.5 px-4 rounded-xl bg-amberbrand-500 hover:bg-amberbrand-400 active:scale-[0.98] text-navy-950 font-bold text-sm flex items-center justify-center gap-2 transition cursor-pointer">
               <i data-lucide="file-text" class="w-4 h-4"></i><span>Lihat Slip Gaji</span>
             </button>
           </div>
@@ -1679,7 +1770,7 @@
           <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-5">
             <div>
               <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">Jadwal Shift Bulanan</h2>
-              <p class="text-xs sm:text-sm text-slate-500 mt-0.5">${u.lokasi} · ${totalKerja} hari kerja, ${totalLibur} libur, ${totalIzinSakitCuti} sakit/izin/cuti</p>
+              <p class="text-xs sm:text-sm text-slate-500 mt-0.5">${esc(u.lokasi)} · ${totalKerja} hari kerja, ${totalLibur} libur, ${totalIzinSakitCuti} sakit/izin/cuti</p>
             </div>
 
             <div class="flex flex-wrap items-center gap-2.5">
@@ -1711,7 +1802,7 @@
                     <span class="font-bold text-slate-800">${d.labelFull}</span>
                     ${isToday ? '<span class="text-[9px] sm:text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-amberbrand-500 text-navy-950">Hari Ini</span>' : ''}
                   </div>
-                  <span class="px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-bold border ${sCfg.badge}">${sName}</span>
+                  <span class="px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-bold border ${sCfg.badge}">${esc(sName)}</span>
                   <span class="text-slate-600 font-medium whitespace-nowrap text-right">${sCfg.full}</span>
                 </div>
               `;
@@ -1757,7 +1848,7 @@
                 <span class="px-3 py-1 rounded-full text-xs font-bold ${p.status === 'Disetujui' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-800 border border-amber-200'}">
                   ${p.status === 'Disetujui' ? 'Disetujui (Slip Resmi)' : 'Estimasi Berjalan'}
                 </span>
-                <button onclick="openPayslipModal('${uid}', '${periodLabel}')" class="px-4 py-2 rounded-xl bg-amberbrand-500 text-navy-950 font-bold text-xs cursor-pointer">
+                <button onclick="openPayslipModal('${esc(uid)}', '${esc(periodLabel)}')" class="px-4 py-2 rounded-xl bg-amberbrand-500 text-navy-950 font-bold text-xs cursor-pointer">
                   Cetak Slip
                 </button>
               </div>
@@ -1827,13 +1918,13 @@
               ${myClaims.length === 0 ? `<div class="py-6 text-center text-slate-400">Belum ada pengajuan lembur di periode ${periodLabel}.</div>` : myClaims.map(c => `
                 <div class="py-3.5 flex items-start sm:items-center justify-between gap-3">
                   <div>
-                    <div class="font-bold text-slate-900">${c.tanggal} <span class="text-amberbrand-600 ml-1">(${c.jam} Jam)</span></div>
-                    <div class="text-xs text-slate-500 mt-0.5">${c.keterangan}</div>
+                    <div class="font-bold text-slate-900">${esc(c.tanggal)} <span class="text-amberbrand-600 ml-1">(${c.jam} Jam)</span></div>
+                    <div class="text-xs text-slate-500 mt-0.5">${esc(c.keterangan)}</div>
                   </div>
                   <span class="px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0 ${
                     c.status === 'Disetujui' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' :
                     (c.status === 'Ditolak' ? 'bg-rose-50 text-rose-700 border border-rose-200' : 'bg-amber-50 text-amber-800 border border-amber-200')
-                  }">${c.status}</span>
+                  }">${esc(c.status)}</span>
                 </div>
               `).join('')}
             </div>
@@ -1842,9 +1933,9 @@
       `;
     }
 
-    // ==========================================
-    // MODAL LEMBUR & SLIP GAJI
-    // ==========================================
+    // =========================================================================
+    // 8. MODALS: LEMBUR, IZIN/SAKIT/CUTI & SLIP GAJI
+    // =========================================================================
     function openOvertimeModal(isAdminInput) {
       const isAdm = Boolean(isAdminInput);
       document.getElementById('ot-modal-title').textContent = isAdm ? 'Input Lembur Karyawan (Langsung Disetujui)' : 'Ajukan Klaim Lembur';
@@ -1855,7 +1946,9 @@
       const empWrap = document.getElementById('ot-admin-emp-wrap');
       if (isAdm) {
         const staff = getManageableStaff();
-        document.getElementById('ot-emp-select').innerHTML = staff.map(s => `<option value="${s.id}" ${s.id === state.selectedProrataUserId ? 'selected' : ''}>${s.nama} (${s.jabatan})</option>`).join('');
+        document.getElementById('ot-emp-select').innerHTML = staff
+          .map(s => `<option value="${esc(s.id)}" ${s.id === state.selectedProrataUserId ? 'selected' : ''}>${esc(s.nama)} (${esc(s.jabatan)})</option>`)
+          .join('');
         empWrap.classList.remove('hidden');
       } else {
         empWrap.classList.add('hidden');
@@ -1928,9 +2021,9 @@
       const p = getEmployeePayrollForPeriod(u, pLabel);
 
       document.getElementById('payslip-body').innerHTML = `
-        <div class="flex justify-between gap-2"><span class="text-slate-500">Nama Karyawan</span><span class="font-bold text-right">${u.nama} (${uid})</span></div>
-        <div class="flex justify-between gap-2"><span class="text-slate-500">Jabatan / Lokasi</span><span class="font-bold text-right">${u.jabatan} · ${u.lokasi}</span></div>
-        <div class="flex justify-between gap-2"><span class="text-slate-500">Periode</span><span class="font-bold text-right">${pLabel}</span></div>
+        <div class="flex justify-between gap-2"><span class="text-slate-500">Nama Karyawan</span><span class="font-bold text-right">${esc(u.nama)} (${esc(uid)})</span></div>
+        <div class="flex justify-between gap-2"><span class="text-slate-500">Jabatan / Lokasi</span><span class="font-bold text-right">${esc(u.jabatan)} · ${esc(u.lokasi)}</span></div>
+        <div class="flex justify-between gap-2"><span class="text-slate-500">Periode</span><span class="font-bold text-right">${esc(pLabel)}</span></div>
         <hr class="border-slate-100 my-2"/>
         <div class="font-bold text-[11px] uppercase text-slate-400">Pendapatan</div>
         <div class="flex justify-between"><span>Gaji Pokok Prorata (${p.hari_dibayar}/${p.hari_acuan} hr)</span><span class="font-bold">${formatRupiah(p.hasil_prorata)}</span></div>
@@ -1957,9 +2050,110 @@
       modal.classList.remove('flex');
     }
 
-    // ==========================================
-    // SUPER ADMIN: LIVE ACTIVITY MONITORING
-    // ==========================================
+    function syncLeaveEndDate() {
+      const startEl = document.getElementById('leave-date-start');
+      const endEl = document.getElementById('leave-date-end');
+      if (startEl && endEl && (!endEl.value || endEl.value < startEl.value)) {
+        endEl.value = startEl.value;
+      }
+    }
+
+    function openLeaveModal(isAdminMode) {
+      const isAdm = Boolean(isAdminMode);
+      const empWrap = document.getElementById('leave-emp-wrap');
+
+      if (isAdm) {
+        const staff = getManageableStaff().filter(u => u.status === 'Aktif');
+        if (staff.length === 0) {
+          showToast('Belum ada data karyawan aktif.', true);
+          return;
+        }
+        document.getElementById('leave-modal-title').textContent = 'Catat Izin / Sakit / Cuti Karyawan';
+        document.getElementById('leave-modal-sub').textContent = 'Status langsung memperbarui Jadwal Shift, Absensi & Live Monitoring.';
+        document.getElementById('leave-emp-select').innerHTML = staff
+          .map(s => `<option value="${esc(s.id)}">${esc(s.nama)} (${esc(s.jabatan)})</option>`)
+          .join('');
+        empWrap.classList.remove('hidden');
+      } else {
+        document.getElementById('leave-modal-title').textContent = 'Ajukan Izin / Sakit / Cuti';
+        document.getElementById('leave-modal-sub').textContent = 'Jadwal Shift & rekap kehadiran Anda akan otomatis diperbarui.';
+        empWrap.classList.add('hidden');
+      }
+
+      const today = getTodayISO();
+      document.getElementById('leave-date-start').value = today;
+      document.getElementById('leave-date-end').value = today;
+      document.getElementById('leave-note').value = '';
+
+      const m = document.getElementById('leave-modal');
+      m.dataset.isAdmin = isAdm ? '1' : '0';
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeLeaveModal() {
+      const m = document.getElementById('leave-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    document.getElementById('leave-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const m = document.getElementById('leave-modal');
+      const isAdm = m.dataset.isAdmin === '1';
+      const btn = document.getElementById('leave-submit-btn');
+
+      let targetUser = state.currentUser;
+      if (isAdm) {
+        const selId = normId(document.getElementById('leave-emp-select').value);
+        targetUser = db.users.find(u => normId(u.id) === selId);
+      }
+      if (!targetUser) return;
+
+      const jenis = document.getElementById('leave-type').value;
+      const startDate = document.getElementById('leave-date-start').value;
+      const endDate = document.getElementById('leave-date-end').value || startDate;
+      const keterangan = document.getElementById('leave-note').value.trim();
+      const dateList = expandDateRangeISO(startDate, endDate);
+
+      btn.disabled = true;
+      btn.textContent = 'Menyimpan...';
+
+      try {
+        const res = await callApi({
+          action: 'saveLeave',
+          userId: normId(targetUser.id),
+          nama: targetUser.nama,
+          lokasi: targetUser.lokasi,
+          jenis,
+          tanggalMulai: startDate,
+          tanggalSelesai: endDate,
+          dates: dateList,
+          keterangan
+        });
+
+        if (res.status === 'ok') {
+          await syncAllDataFromSheets();
+          closeLeaveModal();
+          if (isAdm) {
+            state.liveMonitorCategory = jenis.toLowerCase() === 'cuti' ? 'cuti' : 'izin';
+          }
+          showToast(res.message || `Pengajuan ${jenis} berhasil disimpan & jadwal shift diperbarui.`);
+          renderActivePage();
+        } else {
+          showToast(res.message || 'Gagal menyimpan pengajuan.', true);
+        }
+      } catch (err) {
+        showToast(err.message, true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Kirim & Update Jadwal';
+      }
+    });
+
+    // =========================================================================
+    // 9. SUPER ADMIN: LIVE ACTIVITY & DATA KARYAWAN
+    // =========================================================================
     function getTodayLiveMonitoringData() {
       const todayStr = getTodayISO();
       const activeStaff = getManageableStaff().filter(u =>
@@ -2120,7 +2314,7 @@
                     LIVE
                   </span>
                 </div>
-                <p class="text-xs text-slate-500 mt-0.5">${getFormattedDateID()} · Total <b>${m.totalActiveStaff}</b> karyawan aktif (${state.empLocation})</p>
+                <p class="text-xs text-slate-500 mt-0.5">${getFormattedDateID()} · Total <b>${m.totalActiveStaff}</b> karyawan aktif (${esc(state.empLocation)})</p>
               </div>
             </div>
 
@@ -2137,7 +2331,6 @@
             </div>
           </div>
 
-          <!-- 5 KARTU STATUS MONITORING -->
           <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mt-4">
             ${cards.map(c => {
               const isSelected = cat === c.id;
@@ -2161,7 +2354,6 @@
             }).join('')}
           </div>
 
-          <!-- DETAIL PERSONEL DARI KARTU YANG DIPILIH -->
           <div class="mt-4 p-3.5 sm:p-4 rounded-xl bg-slate-50/90 border border-slate-200/70">
             <div class="flex items-center justify-between gap-2 mb-2.5">
               <span class="text-xs font-extrabold text-slate-800 uppercase tracking-wider">${activeDetail.title} (${activeDetail.items.length})</span>
@@ -2177,21 +2369,21 @@
                     <div class="flex items-center gap-2.5 min-w-0">
                       <div class="w-8 h-8 rounded-full bg-amber-100 text-amber-800 font-bold text-[11px] flex items-center justify-center shrink-0">${getInitials(person.nama)}</div>
                       <div class="min-w-0">
-                        <div class="text-xs font-bold text-slate-900 truncate">${person.nama}</div>
-                        <div class="text-[11px] text-slate-500 truncate">${person.jabatan} · ${person.lokasi.split('·')[0].trim()}</div>
+                        <div class="text-xs font-bold text-slate-900 truncate">${esc(person.nama)}</div>
+                        <div class="text-[11px] text-slate-500 truncate">${esc(person.jabatan)} · ${esc(person.lokasi.split('·')[0].trim())}</div>
                       </div>
                     </div>
                     <div class="text-right shrink-0">
                       ${(cat === 'clock_in' || cat === 'in_charge' || cat === 'clock_out') ? `
-                        <div class="text-[11px] font-extrabold text-slate-800">${cat === 'clock_out' ? person.clock_out : person.clock_in}</div>
+                        <div class="text-[11px] font-extrabold text-slate-800">${esc(cat === 'clock_out' ? person.clock_out : person.clock_in)}</div>
                         <span class="inline-block px-1.5 py-0.5 rounded text-[10px] font-bold ${
                           person.status_hadir === 'Terlambat' ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-700'
-                        }">${cat === 'in_charge' ? 'In Charge' : person.status_hadir}</span>
+                        }">${cat === 'in_charge' ? 'In Charge' : esc(person.status_hadir)}</span>
                       ` : `
                         <span class="inline-block px-2 py-0.5 rounded text-[10px] font-bold border ${getShiftBadgeClass(person.jenisLabel)}">
-                          ${person.jenisLabel}
+                          ${esc(person.jenisLabel)}
                         </span>
-                        <div class="text-[10px] text-slate-500 max-w-[115px] truncate mt-0.5" title="${person.keterangan || ''}">${person.keterangan || ''}</div>
+                        <div class="text-[10px] text-slate-500 max-w-[115px] truncate mt-0.5" title="${esc(person.keterangan || '')}">${esc(person.keterangan || '')}</div>
                       `}
                     </div>
                   </div>
@@ -2203,111 +2395,6 @@
       `;
     }
 
-    // ==========================================
-    // MODAL & LOGIKA PENGAJUAN IZIN / SAKIT / CUTI
-    // ==========================================
-    function syncLeaveEndDate() {
-      const startEl = document.getElementById('leave-date-start');
-      const endEl = document.getElementById('leave-date-end');
-      if (startEl && endEl && (!endEl.value || endEl.value < startEl.value)) {
-        endEl.value = startEl.value;
-      }
-    }
-
-    function openLeaveModal(isAdminMode) {
-      const isAdm = Boolean(isAdminMode);
-      const empWrap = document.getElementById('leave-emp-wrap');
-
-      if (isAdm) {
-        const staff = getManageableStaff().filter(u => u.status === 'Aktif');
-        if (staff.length === 0) {
-          showToast('Belum ada data karyawan aktif.', true);
-          return;
-        }
-        document.getElementById('leave-modal-title').textContent = 'Catat Izin / Sakit / Cuti Karyawan';
-        document.getElementById('leave-modal-sub').textContent = 'Status langsung memperbarui Jadwal Shift, Absensi & Live Monitoring.';
-        document.getElementById('leave-emp-select').innerHTML = staff.map(s => `<option value="${s.id}">${s.nama} (${s.jabatan})</option>`).join('');
-        empWrap.classList.remove('hidden');
-      } else {
-        document.getElementById('leave-modal-title').textContent = 'Ajukan Izin / Sakit / Cuti';
-        document.getElementById('leave-modal-sub').textContent = 'Jadwal Shift & rekap kehadiran Anda akan otomatis diperbarui.';
-        empWrap.classList.add('hidden');
-      }
-
-      const today = getTodayISO();
-      document.getElementById('leave-date-start').value = today;
-      document.getElementById('leave-date-end').value = today;
-      document.getElementById('leave-note').value = '';
-
-      const m = document.getElementById('leave-modal');
-      m.dataset.isAdmin = isAdm ? '1' : '0';
-      m.classList.remove('hidden');
-      m.classList.add('flex');
-    }
-
-    function closeLeaveModal() {
-      const m = document.getElementById('leave-modal');
-      m.classList.add('hidden');
-      m.classList.remove('flex');
-    }
-
-    document.getElementById('leave-form').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const m = document.getElementById('leave-modal');
-      const isAdm = m.dataset.isAdmin === '1';
-      const btn = document.getElementById('leave-submit-btn');
-
-      let targetUser = state.currentUser;
-      if (isAdm) {
-        const selId = normId(document.getElementById('leave-emp-select').value);
-        targetUser = db.users.find(u => normId(u.id) === selId);
-      }
-      if (!targetUser) return;
-
-      const jenis = document.getElementById('leave-type').value;
-      const startDate = document.getElementById('leave-date-start').value;
-      const endDate = document.getElementById('leave-date-end').value || startDate;
-      const keterangan = document.getElementById('leave-note').value.trim();
-      const dateList = expandDateRangeISO(startDate, endDate);
-
-      btn.disabled = true;
-      btn.textContent = 'Menyimpan...';
-
-      try {
-        const res = await callApi({
-          action: 'saveLeave',
-          userId: normId(targetUser.id),
-          nama: targetUser.nama,
-          lokasi: targetUser.lokasi,
-          jenis,
-          tanggalMulai: startDate,
-          tanggalSelesai: endDate,
-          dates: dateList,
-          keterangan
-        });
-
-        if (res.status === 'ok') {
-          await syncAllDataFromSheets();
-          closeLeaveModal();
-          if (isAdm) {
-            state.liveMonitorCategory = jenis.toLowerCase() === 'cuti' ? 'cuti' : 'izin';
-          }
-          showToast(res.message || `Pengajuan ${jenis} berhasil disimpan & jadwal shift diperbarui.`);
-          renderActivePage();
-        } else {
-          showToast(res.message || 'Gagal menyimpan pengajuan.', true);
-        }
-      } catch (err) {
-        showToast(err.message, true);
-      } finally {
-        btn.disabled = false;
-        btn.textContent = 'Kirim & Update Jadwal';
-      }
-    });
-
-    // ==========================================
-    // SUPER ADMIN: DATA KARYAWAN
-    // ==========================================
     function getRoleBadgeStyle(role) {
       if (role === 'Super Admin') return 'bg-navy-900 text-amberbrand-400';
       if (role === 'Manager Operasional') return 'bg-indigo-100 text-indigo-900';
@@ -2333,6 +2420,7 @@
       }
 
       return `
+        <!-- Mobile Card List -->
         <div class="md:hidden space-y-3">
           ${filteredList.map((emp, idx) => `
             <div class="p-4 rounded-xl border border-slate-200/80 bg-slate-50/40 flex flex-col gap-3">
@@ -2340,15 +2428,15 @@
                 <div class="flex items-center gap-3 min-w-0">
                   <div class="w-10 h-10 rounded-full ${avatarColors[idx % avatarColors.length]} font-bold text-xs flex items-center justify-center shrink-0">${getInitials(emp.nama)}</div>
                   <div class="min-w-0">
-                    <div class="font-bold text-slate-900 text-sm truncate">${emp.nama}</div>
-                    <div class="text-xs text-slate-500">${emp.id} · ${emp.jabatan}</div>
+                    <div class="font-bold text-slate-900 text-sm truncate">${esc(emp.nama)}</div>
+                    <div class="text-xs text-slate-500">${esc(emp.id)} · ${esc(emp.jabatan)}</div>
                   </div>
                 </div>
-                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold shrink-0 ${emp.status === 'Aktif' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}">${emp.status}</span>
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold shrink-0 ${emp.status === 'Aktif' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}">${esc(emp.status)}</span>
               </div>
               <div class="flex items-center justify-between pt-2.5 border-t border-slate-200/60 text-xs">
-                <span class="px-2 py-0.5 rounded-md font-bold ${getRoleBadgeStyle(emp.role)}">${emp.role}</span>
-                <button onclick="openEmployeeDrawer('${emp.id}')" class="inline-flex items-center gap-1.5 bg-white border border-slate-200 text-slate-800 font-bold px-3 py-1.5 rounded-lg shrink-0">
+                <span class="px-2 py-0.5 rounded-md font-bold ${getRoleBadgeStyle(emp.role)}">${esc(emp.role)}</span>
+                <button onclick="openEmployeeDrawer('${esc(emp.id)}')" class="inline-flex items-center gap-1.5 bg-white border border-slate-200 text-slate-800 font-bold px-3 py-1.5 rounded-lg shrink-0 cursor-pointer">
                   <i data-lucide="pencil" class="w-3.5 h-3.5 text-amberbrand-600"></i><span>Edit</span>
                 </button>
               </div>
@@ -2356,6 +2444,7 @@
           `).join('')}
         </div>
 
+        <!-- Desktop Table -->
         <div class="hidden md:block overflow-x-auto">
           <table class="w-full text-left border-collapse">
             <thead>
@@ -2376,22 +2465,22 @@
                     <div class="flex items-center gap-3">
                       <div class="w-9 h-9 rounded-full ${avatarColors[idx % avatarColors.length]} font-bold text-xs flex items-center justify-center shrink-0">${getInitials(emp.nama)}</div>
                       <div>
-                        <div class="font-bold text-slate-900">${emp.nama}</div>
-                        <div class="text-xs text-slate-400">${emp.email || ''}</div>
+                        <div class="font-bold text-slate-900">${esc(emp.nama)}</div>
+                        <div class="text-xs text-slate-400">${esc(emp.email || '')}</div>
                       </div>
                     </div>
                   </td>
-                  <td class="py-3.5 px-4 text-slate-700 font-semibold">${emp.id}</td>
-                  <td class="py-3.5 px-4 text-slate-700">${emp.jabatan}</td>
-                  <td class="py-3.5 px-4 text-slate-700">${emp.lokasi}</td>
+                  <td class="py-3.5 px-4 text-slate-700 font-semibold">${esc(emp.id)}</td>
+                  <td class="py-3.5 px-4 text-slate-700">${esc(emp.jabatan)}</td>
+                  <td class="py-3.5 px-4 text-slate-700">${esc(emp.lokasi)}</td>
                   <td class="py-3.5 px-4">
-                    <span class="px-2.5 py-1 rounded-lg text-xs font-bold ${getRoleBadgeStyle(emp.role)}">${emp.role}</span>
+                    <span class="px-2.5 py-1 rounded-lg text-xs font-bold ${getRoleBadgeStyle(emp.role)}">${esc(emp.role)}</span>
                   </td>
                   <td class="py-3.5 px-4">
-                    <span class="px-3 py-1 rounded-full text-xs font-bold ${emp.status === 'Aktif' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}">${emp.status}</span>
+                    <span class="px-3 py-1 rounded-full text-xs font-bold ${emp.status === 'Aktif' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}">${esc(emp.status)}</span>
                   </td>
                   <td class="py-3.5 px-4 text-right">
-                    <button onclick="openEmployeeDrawer('${emp.id}')" class="inline-flex items-center gap-1.5 text-slate-700 hover:text-amberbrand-600 font-bold text-xs px-3 py-1.5 rounded-lg hover:bg-amber-50 transition cursor-pointer">
+                    <button onclick="openEmployeeDrawer('${esc(emp.id)}')" class="inline-flex items-center gap-1.5 text-slate-700 hover:text-amberbrand-600 font-bold text-xs px-3 py-1.5 rounded-lg hover:bg-amber-50 transition cursor-pointer">
                       <i data-lucide="pencil" class="w-3.5 h-3.5"></i><span>Edit</span>
                     </button>
                   </td>
@@ -2432,7 +2521,7 @@
           <div class="grid grid-cols-1 md:grid-cols-12 gap-3 mb-5">
             <div class="md:col-span-7 relative">
               <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-              <input type="text" id="emp-search-input" value="${state.empSearch}" oninput="state.empSearch=this.value; updateEmployeeListDOM();"
+              <input type="text" id="emp-search-input" value="${esc(state.empSearch)}" oninput="state.empSearch=this.value; updateEmployeeListDOM();"
                 placeholder="Cari nama, ID, jabatan, atau peran akses"
                 class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-base sm:text-sm focus:ring-2 focus:ring-amberbrand-500 focus:outline-none" />
             </div>
@@ -2460,6 +2549,8 @@
       toggleDeleteConfirm(false);
       document.getElementById('employee-drawer-overlay').classList.remove('hidden');
 
+      const firstOfMonth = getTodayISO().slice(0, 8) + '01';
+
       if (cleanId) {
         const emp = db.users.find(u => normId(u.id) === cleanId);
         if (!emp) return;
@@ -2481,8 +2572,8 @@
         document.getElementById('emp-lokasi').value = emp.lokasi || 'Reverse Café · Blok M';
         document.getElementById('emp-status').value = emp.status || 'Aktif';
         document.getElementById('emp-gaji').value = emp.gaji_pokok || 3500000;
-        document.getElementById('emp-berlaku').value = normDateISO(emp.berlaku_mulai) || '2026-12-01';
-        document.getElementById('emp-mulai-kerja').value = normDateISO(emp.tanggal_mulai_kerja) || '2026-12-08';
+        document.getElementById('emp-berlaku').value = normDateISO(emp.berlaku_mulai) || firstOfMonth;
+        document.getElementById('emp-mulai-kerja').value = normDateISO(emp.tanggal_mulai_kerja) || getTodayISO();
         document.getElementById('emp-dasar-prorata').value = emp.dasar_prorata || 'Hari kerja terjadwal';
         switchDrawerTab('profil');
       } else {
@@ -2501,7 +2592,7 @@
         document.getElementById('emp-lokasi').value = 'Reverse Café · Blok M';
         document.getElementById('emp-status').value = 'Aktif';
         document.getElementById('emp-gaji').value = 3500000;
-        document.getElementById('emp-berlaku').value = '2026-12-01';
+        document.getElementById('emp-berlaku').value = firstOfMonth;
         document.getElementById('emp-mulai-kerja').value = getTodayISO();
         switchDrawerTab('profil');
       }
@@ -2599,6 +2690,13 @@
         showToast('Anda tidak dapat menghapus akun yang sedang digunakan login.', true);
         return;
       }
+
+      const confirmBtn = document.getElementById('confirm-delete-emp-btn');
+      if (confirmBtn) {
+        confirmBtn.disabled = true;
+        confirmBtn.textContent = 'Menghapus...';
+      }
+
       try {
         const res = await callApi({ action: 'deleteEmployee', userId: state.editingEmpId });
         if (res.status === 'ok') {
@@ -2611,12 +2709,17 @@
         }
       } catch (err) {
         showToast(err.message, true);
+      } finally {
+        if (confirmBtn) {
+          confirmBtn.disabled = false;
+          confirmBtn.textContent = 'Ya, Hapus';
+        }
       }
     }
 
-    // ==========================================
-    // JADWAL SHIFT (SUPER ADMIN & MANAGER OPERASIONAL)
-    // ==========================================
+    // =========================================================================
+    // 10. JADWAL SHIFT (SUPER ADMIN & MANAGER OPERASIONAL)
+    // =========================================================================
     function restoreOrCenterShiftScroll() {
       const container = document.getElementById('shift-table-scroll');
       if (!container) return;
@@ -2658,7 +2761,7 @@
         const cfg = SHIFT_CONFIG[nextVal] || SHIFT_CONFIG['Morning'];
         btnEl.className = `w-full py-2 px-1.5 rounded-xl border ${cfg.badge} ring-2 ring-amberbrand-400 cursor-pointer active:scale-95 transition`;
         btnEl.innerHTML = `
-          <div class="text-[11px] sm:text-xs font-extrabold">${nextVal}</div>
+          <div class="text-[11px] sm:text-xs font-extrabold">${esc(nextVal)}</div>
           ${cfg.short ? `<div class="text-[9px] sm:text-[10px] opacity-80 mt-0.5 whitespace-nowrap">${cfg.short}</div>` : '<div class="text-[9px] sm:text-[10px] opacity-60 mt-0.5">—</div>'}
         `;
       }
@@ -2789,8 +2892,8 @@
                         <div class="flex items-center gap-2 sm:gap-2.5">
                           <div class="hidden sm:flex w-9 h-9 rounded-full ${avatarColors[idx % avatarColors.length]} font-bold text-xs items-center justify-center shrink-0">${getInitials(emp.nama)}</div>
                           <div class="min-w-0">
-                            <div class="text-xs sm:text-sm font-bold text-slate-900 truncate max-w-[122px] sm:max-w-[132px]">${emp.nama}</div>
-                            <div class="text-[10px] sm:text-[11px] text-slate-500 truncate">${emp.jabatan}</div>
+                            <div class="text-xs sm:text-sm font-bold text-slate-900 truncate max-w-[122px] sm:max-w-[132px]">${esc(emp.nama)}</div>
+                            <div class="text-[10px] sm:text-[11px] text-slate-500 truncate">${esc(emp.jabatan)}</div>
                           </div>
                         </div>
                       </td>
@@ -2801,10 +2904,10 @@
                         const isToday = d.iso === todayStr;
                         return `
                           <td class="p-1 sm:p-1.5 text-center border-r border-slate-100 last:border-r-0 ${isToday ? 'bg-amber-50/40' : 'bg-white'}">
-                            <button type="button" onclick="cycleShiftCell('${uid}', '${d.iso}', this)"
-                              title="${leaveRec?.keterangan || val}"
+                            <button type="button" onclick="cycleShiftCell('${esc(uid)}', '${d.iso}', this)"
+                              title="${esc(leaveRec?.keterangan || val)}"
                               class="w-full py-2 px-1.5 rounded-xl border ${cfg.badge} ${state.isEditingShift ? 'ring-2 ring-amberbrand-400 cursor-pointer active:scale-95' : 'cursor-default'} transition">
-                              <div class="text-[11px] sm:text-xs font-extrabold">${val}</div>
+                              <div class="text-[11px] sm:text-xs font-extrabold">${esc(val)}</div>
                               ${cfg.short ? `<div class="text-[9px] sm:text-[10px] opacity-80 mt-0.5 whitespace-nowrap">${cfg.short}</div>` : '<div class="text-[9px] sm:text-[10px] opacity-60 mt-0.5">—</div>'}
                             </button>
                           </td>
@@ -2879,9 +2982,9 @@
       }
     }
 
-    // ==========================================
-    // REKAP ABSENSI, LEMBUR & PAYROLL (SUPER ADMIN & FINANCE)
-    // ==========================================
+    // =========================================================================
+    // 11. REKAP ABSENSI, LEMBUR & PAYROLL (SUPER ADMIN & FINANCE)
+    // =========================================================================
     function updatePayrollLivePreview(userId, periodLabel, field, value, isNumber = true) {
       const uid = normId(userId);
       const user = db.users.find(u => normId(u.id) === uid);
@@ -2930,7 +3033,11 @@
       }
     }
 
-    async function decideOvertime(otId, decision) {
+    async function decideOvertime(otId, decision, btnEl) {
+      if (btnEl) {
+        btnEl.disabled = true;
+        btnEl.textContent = '...';
+      }
       try {
         const res = await callApi({ action: 'processOvertime', otId, status: decision });
         if (res.status === 'ok') {
@@ -3016,6 +3123,7 @@
               <h3 class="font-bold text-base text-slate-900">Log Kehadiran, Izin, Sakit & Cuti (${periodLabel})</h3>
             </div>
 
+            <!-- Mobile Log List -->
             <div class="md:hidden space-y-3">
               ${filteredAttendance.length === 0 ? `<div class="py-8 text-center text-sm text-slate-400">Belum ada rekaman absensi atau izin/cuti untuk periode ${periodLabel}.</div>` : filteredAttendance.map(a => {
                 const isLeaveRow = ['Sakit', 'Izin', 'Cuti'].includes(a.status_hadir);
@@ -3023,20 +3131,21 @@
                   <div class="p-4 rounded-xl border border-slate-200/80 bg-slate-50/40 space-y-2.5">
                     <div class="flex items-start justify-between gap-2">
                       <div>
-                        <div class="font-bold text-sm text-slate-900">${a.nama}</div>
-                        <div class="text-xs text-slate-500">${a.tanggal} · ${a.lokasi}</div>
+                        <div class="font-bold text-sm text-slate-900">${esc(a.nama)}</div>
+                        <div class="text-xs text-slate-500">${esc(a.tanggal)} · ${esc(a.lokasi)}</div>
                       </div>
-                      <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${isLeaveRow ? getShiftBadgeClass(a.status_hadir) : (a.status_hadir === 'Terlambat' ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-700')}">${a.status_hadir || 'Hadir'}</span>
+                      <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${isLeaveRow ? getShiftBadgeClass(a.status_hadir) : (a.status_hadir === 'Terlambat' ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-700')}">${esc(a.status_hadir || 'Hadir')}</span>
                     </div>
                     <div class="flex items-center justify-between pt-2 border-t border-slate-200/60 text-xs">
-                      <span class="px-2 py-0.5 rounded-md font-bold border ${getShiftBadgeClass(a.shift_hari_ini)}">${a.shift_hari_ini || '—'}</span>
-                      <span class="font-semibold text-slate-700">${isLeaveRow ? (a.gps_in || 'Pengajuan tercatat') : `In: <b>${a.clock_in || '—'}</b> · Out: <b>${a.clock_out || '—'}</b>`}</span>
+                      <span class="px-2 py-0.5 rounded-md font-bold border ${getShiftBadgeClass(a.shift_hari_ini)}">${esc(a.shift_hari_ini || '—')}</span>
+                      <span class="font-semibold text-slate-700">${isLeaveRow ? esc(a.gps_in || 'Pengajuan tercatat') : `In: <b>${esc(a.clock_in || '—')}</b> · Out: <b>${esc(a.clock_out || '—')}</b>`}</span>
                     </div>
                   </div>
                 `;
               }).join('')}
             </div>
 
+            <!-- Desktop Log Table -->
             <div class="hidden md:block overflow-x-auto">
               <table class="w-full text-left text-sm">
                 <thead>
@@ -3055,17 +3164,17 @@
                     const isLeaveRow = ['Sakit', 'Izin', 'Cuti'].includes(a.status_hadir);
                     return `
                       <tr>
-                        <td class="py-3 px-4 font-medium">${a.tanggal}</td>
-                        <td class="py-3 px-4 font-bold">${a.nama} <span class="text-xs font-normal text-slate-500">(${a.user_id})</span></td>
+                        <td class="py-3 px-4 font-medium">${esc(a.tanggal)}</td>
+                        <td class="py-3 px-4 font-bold">${esc(a.nama)} <span class="text-xs font-normal text-slate-500">(${esc(a.user_id)})</span></td>
                         <td class="py-3 px-4 text-slate-600">
-                          <div>${a.lokasi}</div>
-                          ${a.gps_in ? `<div class="text-[11px] ${isLeaveRow ? 'text-purple-700' : 'text-emerald-700'} font-semibold">${a.gps_in}</div>` : ''}
+                          <div>${esc(a.lokasi)}</div>
+                          ${a.gps_in ? `<div class="text-[11px] ${isLeaveRow ? 'text-purple-700' : 'text-emerald-700'} font-semibold">${esc(a.gps_in)}</div>` : ''}
                         </td>
-                        <td class="py-3 px-4"><span class="px-2.5 py-1 rounded-lg text-xs font-bold border ${getShiftBadgeClass(a.shift_hari_ini)}">${a.shift_hari_ini || '—'}</span></td>
-                        <td class="py-3 px-4 font-semibold text-slate-800">${a.clock_in || '—'}</td>
-                        <td class="py-3 px-4 font-semibold">${a.clock_out || '—'}</td>
+                        <td class="py-3 px-4"><span class="px-2.5 py-1 rounded-lg text-xs font-bold border ${getShiftBadgeClass(a.shift_hari_ini)}">${esc(a.shift_hari_ini || '—')}</span></td>
+                        <td class="py-3 px-4 font-semibold text-slate-800">${esc(a.clock_in || '—')}</td>
+                        <td class="py-3 px-4 font-semibold">${esc(a.clock_out || '—')}</td>
                         <td class="py-3 px-4">
-                          <span class="px-2.5 py-1 rounded-full text-xs font-bold ${isLeaveRow ? getShiftBadgeClass(a.status_hadir) : (a.status_hadir === 'Terlambat' ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-700')}">${a.status_hadir || 'Hadir'}</span>
+                          <span class="px-2.5 py-1 rounded-full text-xs font-bold ${isLeaveRow ? getShiftBadgeClass(a.status_hadir) : (a.status_hadir === 'Terlambat' ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-700')}">${esc(a.status_hadir || 'Hadir')}</span>
                         </td>
                       </tr>
                     `;
@@ -3086,12 +3195,12 @@
                   ${pendingOt.map(ot => `
                     <div class="bg-white p-3.5 rounded-xl border border-amber-200/80 flex items-center justify-between gap-3 text-xs">
                       <div>
-                        <div class="font-bold text-slate-900">${ot.nama} · <span class="text-amberbrand-600">${ot.jam} Jam</span></div>
-                        <div class="text-slate-500">${ot.tanggal} — ${ot.keterangan}</div>
+                        <div class="font-bold text-slate-900">${esc(ot.nama)} · <span class="text-amberbrand-600">${ot.jam} Jam</span></div>
+                        <div class="text-slate-500">${esc(ot.tanggal)} — ${esc(ot.keterangan)}</div>
                       </div>
                       <div class="flex items-center gap-1.5 shrink-0">
-                        <button onclick="decideOvertime('${ot.id}', 'Disetujui')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white font-bold cursor-pointer">Setujui</button>
-                        <button onclick="decideOvertime('${ot.id}', 'Ditolak')" class="px-2.5 py-1.5 rounded-lg bg-rose-100 text-rose-700 font-bold cursor-pointer">Tolak</button>
+                        <button onclick="decideOvertime('${esc(ot.id)}', 'Disetujui', this)" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white font-bold cursor-pointer">Setujui</button>
+                        <button onclick="decideOvertime('${esc(ot.id)}', 'Ditolak', this)" class="px-2.5 py-1.5 rounded-lg bg-rose-100 text-rose-700 font-bold cursor-pointer">Tolak</button>
                       </div>
                     </div>
                   `).join('')}
@@ -3100,6 +3209,7 @@
             ` : ''}
 
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-start">
+              <!-- Kiri: Daftar Karyawan & Log Lembur -->
               <div class="lg:col-span-7 space-y-5">
                 <div class="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-5 overflow-x-auto shadow-sm">
                   <table class="w-full text-left border-collapse min-w-[500px]">
@@ -3118,22 +3228,22 @@
                         const p = getEmployeePayrollForPeriod(emp, periodLabel);
                         const isSelected = uid === normId(selectedEmp.id);
                         return `
-                          <tr onclick="state.selectedProrataUserId='${uid}'; renderActivePage();"
+                          <tr onclick="state.selectedProrataUserId='${esc(uid)}'; renderActivePage();"
                             class="cursor-pointer transition ${isSelected ? 'bg-amber-50/90' : 'hover:bg-slate-50'}">
                             <td class="py-3 px-3">
                               <div class="flex items-center gap-2.5">
                                 <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-full ${idx % 2 === 0 ? 'bg-amber-100 text-amber-800' : 'bg-sky-100 text-sky-800'} font-bold text-xs flex items-center justify-center shrink-0">${getInitials(emp.nama)}</div>
                                 <div>
-                                  <div class="font-bold text-slate-900 leading-tight">${emp.nama}</div>
-                                  <div class="text-[11px] text-slate-500">${emp.jabatan}</div>
+                                  <div class="font-bold text-slate-900 leading-tight">${esc(emp.nama)}</div>
+                                  <div class="text-[11px] text-slate-500">${esc(emp.jabatan)}</div>
                                 </div>
                               </div>
                             </td>
                             <td class="py-3 px-3 font-medium text-slate-700 whitespace-nowrap">${formatRupiah(p.hasil_prorata)}</td>
                             <td class="py-3 px-3 font-bold text-amberbrand-600 whitespace-nowrap">${formatRupiah(p.total_lembur)} <span class="text-[10px] text-slate-400">(${p.jam_lembur}j)</span></td>
-                            <td id="row-thp-${uid}" class="py-3 px-3 font-extrabold text-slate-900 whitespace-nowrap">${formatRupiah(p.take_home_pay)}</td>
+                            <td id="row-thp-${esc(uid)}" class="py-3 px-3 font-extrabold text-slate-900 whitespace-nowrap">${formatRupiah(p.take_home_pay)}</td>
                             <td class="py-3 px-3">
-                              <span class="px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap ${p.status === 'Disetujui' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-100 text-amber-800'}">${p.status}</span>
+                              <span class="px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap ${p.status === 'Disetujui' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-100 text-amber-800'}">${esc(p.status)}</span>
                             </td>
                           </tr>
                         `;
@@ -3148,12 +3258,12 @@
                     ${periodOt.length === 0 ? `<div class="text-slate-400 py-3">Belum ada catatan lembur pada bulan ini.</div>` : periodOt.map(o => `
                       <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-100">
                         <div>
-                          <b>${o.nama}</b> · <span class="text-slate-500">${o.tanggal}</span>
-                          <div class="text-[11px] text-slate-500">${o.keterangan}</div>
+                          <b>${esc(o.nama)}</b> · <span class="text-slate-500">${esc(o.tanggal)}</span>
+                          <div class="text-[11px] text-slate-500">${esc(o.keterangan)}</div>
                         </div>
                         <div class="text-right">
                           <span class="font-extrabold text-amberbrand-600">+${o.jam} Jam</span>
-                          <div class="text-[10px] font-bold ${o.status === 'Disetujui' ? 'text-emerald-600' : 'text-slate-400'}">${o.status}</div>
+                          <div class="text-[10px] font-bold ${o.status === 'Disetujui' ? 'text-emerald-600' : 'text-slate-400'}">${esc(o.status)}</div>
                         </div>
                       </div>
                     `).join('')}
@@ -3161,20 +3271,19 @@
                 </div>
               </div>
 
-              <!-- KANAN: KALKULATOR PAYROLL LENGKAP -->
+              <!-- Kanan: Kalkulator Payroll -->
               <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-sm">
                 <div class="flex items-start justify-between gap-2 pb-4 border-b border-slate-100">
                   <div>
-                    <div class="text-xs font-bold text-amberbrand-600 uppercase">${selectedDetail.user_id} · ${selectedEmp.lokasi}</div>
-                    <h3 class="text-xl font-extrabold text-slate-900 mt-0.5">${selectedDetail.nama}</h3>
+                    <div class="text-xs font-bold text-amberbrand-600 uppercase">${esc(selectedDetail.user_id)} · ${esc(selectedEmp.lokasi)}</div>
+                    <h3 class="text-xl font-extrabold text-slate-900 mt-0.5">${esc(selectedDetail.nama)}</h3>
                     <p class="text-xs text-slate-500">Gaji Pokok: <b>${formatRupiah(selectedDetail.gaji_pokok)}</b></p>
                   </div>
                   <span class="px-2.5 py-1 rounded-lg text-xs font-bold ${selectedDetail.status === 'Disetujui' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-100 text-amber-800'}">
-                    ${selectedDetail.status}
+                    ${esc(selectedDetail.status)}
                   </span>
                 </div>
 
-                <!-- INFO KEHADIRAN & IZIN/SAKIT/CUTI BULAN INI UNTUK ACUAN HITUNG -->
                 <div class="mt-3 p-3 rounded-xl bg-slate-100/80 border border-slate-200/70 grid grid-cols-5 gap-1 text-center text-[11px]">
                   <div><div class="font-extrabold text-emerald-700">${selectedBreakdown.hadir}</div><div class="text-slate-500">Hadir</div></div>
                   <div><div class="font-extrabold text-rose-600">${selectedBreakdown.terlambat}</div><div class="text-slate-500">Telat</div></div>
@@ -3192,11 +3301,11 @@
                     <div class="grid grid-cols-2 gap-2">
                       <div>
                         <label class="block text-[11px] text-slate-500 mb-0.5">Hari Dibayar</label>
-                        <input type="number" min="0" max="31" value="${selectedDetail.hari_dibayar}" oninput="updatePayrollLivePreview('${selectedDetail.user_id}', '${periodLabel}', 'hari_dibayar', this.value)" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-base sm:text-xs font-bold" />
+                        <input type="number" min="0" max="31" value="${selectedDetail.hari_dibayar}" oninput="updatePayrollLivePreview('${esc(selectedDetail.user_id)}', '${esc(periodLabel)}', 'hari_dibayar', this.value)" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-base sm:text-xs font-bold" />
                       </div>
                       <div>
                         <label class="block text-[11px] text-slate-500 mb-0.5">Hari Acuan</label>
-                        <input type="number" min="1" max="31" value="${selectedDetail.hari_acuan}" oninput="updatePayrollLivePreview('${selectedDetail.user_id}', '${periodLabel}', 'hari_acuan', this.value)" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-base sm:text-xs font-bold" />
+                        <input type="number" min="1" max="31" value="${selectedDetail.hari_acuan}" oninput="updatePayrollLivePreview('${esc(selectedDetail.user_id)}', '${esc(periodLabel)}', 'hari_acuan', this.value)" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-base sm:text-xs font-bold" />
                       </div>
                     </div>
                   </div>
@@ -3209,20 +3318,20 @@
                     <div class="grid grid-cols-2 gap-2">
                       <div>
                         <label class="block text-[11px] text-slate-600 mb-0.5">Skema Tarif</label>
-                        <select onchange="updatePayrollLivePreview('${selectedDetail.user_id}', '${periodLabel}', 'metode_lembur', this.value, false); renderActivePage();" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-base sm:text-xs font-bold">
+                        <select onchange="updatePayrollLivePreview('${esc(selectedDetail.user_id)}', '${esc(periodLabel)}', 'metode_lembur', this.value, false); renderActivePage();" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-base sm:text-xs font-bold">
                           <option value="flat" ${selectedDetail.metode_lembur === 'flat' ? 'selected' : ''}>Tarif Tetap / Jam</option>
                           <option value="depnaker" ${selectedDetail.metode_lembur === 'depnaker' ? 'selected' : ''}>Depnaker (GP / 173)</option>
                         </select>
                       </div>
                       <div>
                         <label class="block text-[11px] text-slate-600 mb-0.5">Total Jam Lembur</label>
-                        <input type="number" step="0.5" min="0" value="${selectedDetail.jam_lembur}" oninput="updatePayrollLivePreview('${selectedDetail.user_id}', '${periodLabel}', 'jam_lembur', this.value)" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-base sm:text-xs font-bold" />
+                        <input type="number" step="0.5" min="0" value="${selectedDetail.jam_lembur}" oninput="updatePayrollLivePreview('${esc(selectedDetail.user_id)}', '${esc(periodLabel)}', 'jam_lembur', this.value)" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-base sm:text-xs font-bold" />
                       </div>
                     </div>
                     ${selectedDetail.metode_lembur === 'flat' ? `
                       <div class="flex items-center justify-between pt-1">
                         <span class="text-[11px] text-slate-600">Tarif Lembur / Jam (Rp):</span>
-                        <input type="number" step="1000" value="${selectedDetail.tarif_lembur_flat}" oninput="updatePayrollLivePreview('${selectedDetail.user_id}', '${periodLabel}', 'tarif_lembur_flat', this.value)" class="w-28 px-2 py-1 rounded border border-slate-200 bg-white text-base sm:text-xs font-bold text-right" />
+                        <input type="number" step="1000" value="${selectedDetail.tarif_lembur_flat}" oninput="updatePayrollLivePreview('${esc(selectedDetail.user_id)}', '${esc(periodLabel)}', 'tarif_lembur_flat', this.value)" class="w-28 px-2 py-1 rounded border border-slate-200 bg-white text-base sm:text-xs font-bold text-right" />
                       </div>
                     ` : ''}
                   </div>
@@ -3235,11 +3344,11 @@
                     <div class="grid grid-cols-2 gap-2">
                       <div>
                         <label class="block text-[11px] text-slate-500 mb-0.5">Tunj. Makan/Transp</label>
-                        <input type="number" step="10000" value="${selectedDetail.tunjangan}" oninput="updatePayrollLivePreview('${selectedDetail.user_id}', '${periodLabel}', 'tunjangan', this.value)" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-base sm:text-xs font-bold" />
+                        <input type="number" step="10000" value="${selectedDetail.tunjangan}" oninput="updatePayrollLivePreview('${esc(selectedDetail.user_id)}', '${esc(periodLabel)}', 'tunjangan', this.value)" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-base sm:text-xs font-bold" />
                       </div>
                       <div>
                         <label class="block text-[11px] text-slate-500 mb-0.5">Bonus / Insentif</label>
-                        <input type="number" step="10000" value="${selectedDetail.bonus}" oninput="updatePayrollLivePreview('${selectedDetail.user_id}', '${periodLabel}', 'bonus', this.value)" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-base sm:text-xs font-bold" />
+                        <input type="number" step="10000" value="${selectedDetail.bonus}" oninput="updatePayrollLivePreview('${esc(selectedDetail.user_id)}', '${esc(periodLabel)}', 'bonus', this.value)" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-base sm:text-xs font-bold" />
                       </div>
                     </div>
                   </div>
@@ -3252,19 +3361,19 @@
                     <div class="grid grid-cols-2 gap-2">
                       <div>
                         <label class="block text-[11px] text-slate-600 mb-0.5">Alpa (Hari)</label>
-                        <input type="number" min="0" value="${selectedDetail.hari_alpa}" oninput="updatePayrollLivePreview('${selectedDetail.user_id}', '${periodLabel}', 'hari_alpa', this.value)" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-base sm:text-xs font-bold" />
+                        <input type="number" min="0" value="${selectedDetail.hari_alpa}" oninput="updatePayrollLivePreview('${esc(selectedDetail.user_id)}', '${esc(periodLabel)}', 'hari_alpa', this.value)" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-base sm:text-xs font-bold" />
                       </div>
                       <div>
                         <label class="block text-[11px] text-slate-600 mb-0.5">Telat (Kali × Rp25rb)</label>
-                        <input type="number" min="0" value="${selectedDetail.jumlah_telat}" oninput="updatePayrollLivePreview('${selectedDetail.user_id}', '${periodLabel}', 'jumlah_telat', this.value)" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-base sm:text-xs font-bold" />
+                        <input type="number" min="0" value="${selectedDetail.jumlah_telat}" oninput="updatePayrollLivePreview('${esc(selectedDetail.user_id)}', '${esc(periodLabel)}', 'jumlah_telat', this.value)" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-base sm:text-xs font-bold" />
                       </div>
                       <div>
                         <label class="block text-[11px] text-slate-600 mb-0.5">Potongan Kasbon</label>
-                        <input type="number" step="10000" value="${selectedDetail.kasbon}" oninput="updatePayrollLivePreview('${selectedDetail.user_id}', '${periodLabel}', 'kasbon', this.value)" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-base sm:text-xs font-bold" />
+                        <input type="number" step="10000" value="${selectedDetail.kasbon}" oninput="updatePayrollLivePreview('${esc(selectedDetail.user_id)}', '${esc(periodLabel)}', 'kasbon', this.value)" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-base sm:text-xs font-bold" />
                       </div>
                       <div>
                         <label class="block text-[11px] text-slate-600 mb-0.5">BPJS / Lainnya</label>
-                        <input type="number" step="5000" value="${selectedDetail.bpjs}" oninput="updatePayrollLivePreview('${selectedDetail.user_id}', '${periodLabel}', 'bpjs', this.value)" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-base sm:text-xs font-bold" />
+                        <input type="number" step="5000" value="${selectedDetail.bpjs}" oninput="updatePayrollLivePreview('${esc(selectedDetail.user_id)}', '${esc(periodLabel)}', 'bpjs', this.value)" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-base sm:text-xs font-bold" />
                       </div>
                     </div>
                   </div>
@@ -3275,16 +3384,16 @@
                     <div class="text-[10px] text-slate-300 uppercase tracking-wider font-semibold">Take Home Pay (${periodLabel})</div>
                     <div id="live-thp-total" class="text-xl font-extrabold text-amberbrand-400 mt-0.5">${formatRupiah(selectedDetail.take_home_pay)}</div>
                   </div>
-                  <button onclick="openPayslipModal('${selectedDetail.user_id}', '${periodLabel}')" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-bold cursor-pointer">
+                  <button onclick="openPayslipModal('${esc(selectedDetail.user_id)}', '${esc(periodLabel)}')" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-bold cursor-pointer">
                     Preview Slip
                   </button>
                 </div>
 
                 <div class="mt-4 grid grid-cols-2 gap-2.5">
-                  <button onclick="saveAdminPayrollItem('${selectedDetail.user_id}', '${periodLabel}', false)" class="py-3 px-3 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-800 font-bold text-xs cursor-pointer">
+                  <button onclick="saveAdminPayrollItem('${esc(selectedDetail.user_id)}', '${esc(periodLabel)}', false)" class="py-3 px-3 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-800 font-bold text-xs cursor-pointer">
                     Simpan Draf
                   </button>
-                  <button onclick="saveAdminPayrollItem('${selectedDetail.user_id}', '${periodLabel}', true)" class="py-3 px-3 rounded-xl bg-amberbrand-500 hover:bg-amberbrand-400 text-navy-950 font-bold text-xs cursor-pointer">
+                  <button onclick="saveAdminPayrollItem('${esc(selectedDetail.user_id)}', '${esc(periodLabel)}', true)" class="py-3 px-3 rounded-xl bg-amberbrand-500 hover:bg-amberbrand-400 text-navy-950 font-bold text-xs cursor-pointer">
                     Setujui & Terbitkan Slip
                   </button>
                 </div>
@@ -3295,6 +3404,9 @@
       `;
     }
 
+    // =========================================================================
+    // 12. INITIALIZE ICONS
+    // =========================================================================
     lucide.createIcons();
   </script>
 </body>
