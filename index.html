@@ -659,12 +659,25 @@
     function normDateISO(val) {
       if (!val) return '';
       const str = String(val).trim();
-      if (/^\d{4}-\d{2}-\d{2}/.test(str)) return str.slice(0, 10);
+      if (/^\d{4}-\d{2}-\d{2}/.test(str) && !str.includes('T')) return str.slice(0, 10);
       const d = new Date(str);
       if (!isNaN(d.getTime())) {
         return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
       }
+      if (/^\d{4}-\d{2}-\d{2}/.test(str)) return str.slice(0, 10);
       return str;
+    }
+
+    function normMonthKey(monthKeyVal, tanggalVal) {
+      const cleanTgl = normDateISO(tanggalVal);
+      if (/^\d{4}-\d{2}/.test(cleanTgl)) return cleanTgl.slice(0, 7);
+      const raw = String(monthKeyVal || '').trim();
+      if (/^\d{4}-\d{2}$/.test(raw)) return raw;
+      const d = new Date(raw);
+      if (!isNaN(d.getTime())) {
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+      }
+      return raw.slice(0, 7);
     }
 
     function normTimeStr(val) {
@@ -827,29 +840,32 @@
         }
 
         if (Array.isArray(res.salesDaily)) {
-          db.salesDaily = res.salesDaily.map(s => ({
-            ...s,
-            id: normId(s.id),
-            tanggal: normDateISO(s.tanggal),
-            month_key: String(s.month_key || normDateISO(s.tanggal).slice(0, 7)).trim(),
-            outlet: String(s.outlet || 'Reverse Café · Blok M').trim(),
-            target_bulanan: Number(s.target_bulanan || 0),
-            target_harian: Number(s.target_harian || 0),
-            actual_sales: Number(s.actual_sales || 0),
-            daily_ach_pct: Number(s.daily_ach_pct || 0),
-            cogs_est_35: Number(s.cogs_est_35 || 0),
-            service_total_2_5: Number(s.service_total_2_5 || 0),
-            service_store_50: Number(s.service_store_50 || 0),
-            service_staff_50: Number(s.service_staff_50 || 0),
-            input_by: String(s.input_by || '').trim()
-          }));
+          db.salesDaily = res.salesDaily.map(s => {
+            const cleanTgl = normDateISO(s.tanggal);
+            return {
+              ...s,
+              id: normId(s.id),
+              tanggal: cleanTgl,
+              month_key: normMonthKey(s.month_key, cleanTgl),
+              outlet: String(s.outlet || 'Reverse Café · Blok M').trim(),
+              target_bulanan: Number(s.target_bulanan || 0),
+              target_harian: Number(s.target_harian || 0),
+              actual_sales: Number(s.actual_sales || 0),
+              daily_ach_pct: Number(s.daily_ach_pct || 0),
+              cogs_est_35: Number(s.cogs_est_35 || 0),
+              service_total_2_5: Number(s.service_total_2_5 || 0),
+              service_store_50: Number(s.service_store_50 || 0),
+              service_staff_50: Number(s.service_staff_50 || 0),
+              input_by: String(s.input_by || '').trim()
+            };
+          });
         }
 
         if (Array.isArray(res.serviceDistribution)) {
           db.serviceDistribution = res.serviceDistribution.map(sd => ({
             ...sd,
             periode: String(sd.periode || '').trim(),
-            month_key: String(sd.month_key || '').trim(),
+            month_key: normMonthKey(sd.month_key, ''),
             user_id: normId(sd.user_id),
             nama: String(sd.nama || '').trim(),
             lokasi: String(sd.lokasi || '').trim(),
@@ -919,7 +935,10 @@
     function getMonthSalesSummary(year, monthIndex, outletFilter = 'Semua Outlet') {
       const mKey = getMonthKey(year, monthIndex);
       const rows = (db.salesDaily || [])
-        .filter(r => r.month_key === mKey && (outletFilter === 'Semua Outlet' || r.outlet === outletFilter))
+        .filter(r => {
+          const rKey = normMonthKey(r.month_key, r.tanggal);
+          return rKey === mKey && (outletFilter === 'Semua Outlet' || r.outlet === outletFilter);
+        })
         .sort((a, b) => a.tanggal.localeCompare(b.tanggal));
 
       const totalActual = rows.reduce((s, r) => s + Number(r.actual_sales || 0), 0);
@@ -949,7 +968,7 @@
       const uid = normId(userId);
       const found = (db.serviceDistribution || []).find(sd =>
         normId(sd.user_id) === uid &&
-        (String(sd.periode || '').trim() === periodLabel || String(sd.month_key || '').trim() === monthKey)
+        (String(sd.periode || '').trim() === periodLabel || normMonthKey(sd.month_key, '') === monthKey)
       );
       return found ? { service_pct: Number(found.service_pct || 0), service_nominal: Number(found.service_nominal || 0) } : null;
     }
@@ -1330,6 +1349,7 @@
           break;
         case 'target-sales':
           main.innerHTML = renderTargetAndSalesPage();
+          previewDailySalesForm();
           break;
         case 'jadwal-shift-admin':
           main.innerHTML = renderAdminJadwalShift();
@@ -1394,16 +1414,20 @@
     // SECTION: SALES REVERSE CAFE, COGS 35% & SERVICE CHARGE 2.5%
     // ==========================================
     function previewDailySalesForm() {
-      const tb = Number(document.getElementById('sales-target-bulanan')?.value || 0);
+      const tbEl = document.getElementById('sales-target-bulanan');
       const thInput = document.getElementById('sales-target-harian');
+      const actEl = document.getElementById('sales-actual');
+      if (!tbEl || !thInput || !actEl) return;
+
+      const tb = Number(tbEl.value || 0);
       const daysInMonth = new Date(state.selectedYear, state.selectedMonth + 1, 0).getDate();
 
-      if (thInput && !thInput.dataset.manual && tb > 0) {
+      if (!thInput.dataset.manual && tb > 0) {
         thInput.value = Math.round(tb / daysInMonth);
       }
 
-      const th = Number(thInput?.value || 0);
-      const act = Number(document.getElementById('sales-actual')?.value || 0);
+      const th = Number(thInput.value || 0);
+      const act = Number(actEl.value || 0);
       const m = computeSalesMetrics(tb, th, act);
 
       const elAch = document.getElementById('prev-daily-ach');
@@ -1462,7 +1486,7 @@
         return;
       }
       const btn = document.getElementById('sales-save-btn');
-      const tanggal = document.getElementById('sales-tanggal').value;
+      const tanggal = normDateISO(document.getElementById('sales-tanggal').value);
       const outlet = document.getElementById('sales-outlet-input').value;
       const tb = Number(document.getElementById('sales-target-bulanan').value || 0);
       const th = Number(document.getElementById('sales-target-harian').value || 0);
@@ -1491,19 +1515,32 @@
           record
         });
         if (res.status === 'ok') {
-          await syncAllDataFromSheets();
+          // Upsert langsung di state lokal agar instan terlihat
+          const localIdx = db.salesDaily.findIndex(x => normId(x.id) === normId(record.id) || (x.tanggal === record.tanggal && x.outlet === record.outlet));
+          if (localIdx >= 0) db.salesDaily[localIdx] = record;
+          else db.salesDaily.push(record);
+
+          // Pindahkan filter bulan/tahun tampilan ke bulan tanggal yang baru diinput
+          const tParts = tanggal.split('-');
+          if (tParts.length >= 2) {
+            state.selectedYear = Number(tParts[0]);
+            state.selectedMonth = Number(tParts[1]) - 1;
+          }
+          state.salesOutlet = outlet;
           state.salesEditingId = null;
-          showToast(res.message || 'Data sales harian berhasil disimpan!');
+
+          await syncAllDataFromSheets();
+          showToast(res.message || 'Data sales harian berhasil disimpan & terhitung!');
           renderActivePage();
         } else {
           showToast(res.message || 'Gagal menyimpan data sales.', true);
         }
       } catch (err) {
-        const idx = db.salesDaily.findIndex(x => x.id === record.id || (x.tanggal === record.tanggal && x.outlet === record.outlet));
+        const idx = db.salesDaily.findIndex(x => normId(x.id) === normId(record.id) || (x.tanggal === record.tanggal && x.outlet === record.outlet));
         if (idx >= 0) db.salesDaily[idx] = record;
         else db.salesDaily.push(record);
         state.salesEditingId = null;
-        showToast('Tersimpan di sesi ini. Pastikan Code.gs sudah diperbarui untuk simpan permanen.', true);
+        showToast('Tersimpan di sesi ini. Periksa koneksi Apps Script.', true);
         renderActivePage();
       } finally {
         btn.disabled = false;
@@ -1652,11 +1689,11 @@
         }
       } catch (err) {
         items.forEach(it => {
-          const idx = db.serviceDistribution.findIndex(x => x.month_key === mKey && normId(x.user_id) === it.user_id);
+          const idx = db.serviceDistribution.findIndex(x => normMonthKey(x.month_key, '') === mKey && normId(x.user_id) === it.user_id);
           if (idx >= 0) db.serviceDistribution[idx] = it;
           else db.serviceDistribution.push(it);
         });
-        showToast('Tersimpan di sesi ini. Pastikan Code.gs sudah diperbarui untuk simpan permanen.', true);
+        showToast('Tersimpan di sesi ini. Periksa koneksi Apps Script.', true);
         renderActivePage();
       } finally {
         if (btn) { btn.disabled = false; btn.textContent = 'Kunci & Kirim ke Slip Gaji'; }
@@ -1761,9 +1798,8 @@
             </div>
           </div>
 
-          <!-- GRID UTAMA: INPUT SALES HARIAN (MANAGER OPS & SUPER ADMIN) + PEMBAGIAN % SERVICE (FINANCE & SUPER ADMIN) -->
+          <!-- GRID UTAMA -->
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            <!-- KOLOM KIRI: INPUT SALES & LOG HARIAN -->
             <div class="lg:col-span-7 space-y-6">
               ${allowSalesEdit ? `
                 <div id="sales-form-card" class="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-sm">
@@ -1797,19 +1833,19 @@
                       <div>
                         <label class="block text-xs font-bold text-slate-700 mb-1">Target Bulanan (Rp)</label>
                         <input type="number" id="sales-target-bulanan" value="${summary.latestTargetBulanan || 250000000}" placeholder="250000000"
-                          oninput="previewDailySalesForm()"
+                          oninput="previewDailySalesForm()" onkeyup="previewDailySalesForm()" onchange="previewDailySalesForm()"
                           class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 font-bold text-slate-900" />
                       </div>
                       <div>
                         <label class="block text-xs font-bold text-slate-700 mb-1">Target Harian (÷ ${daysInMonth} hr)</label>
                         <input type="number" id="sales-target-harian" value="${defaultDailyTarget}"
-                          oninput="this.dataset.manual='1'; previewDailySalesForm();"
+                          oninput="this.dataset.manual='1'; previewDailySalesForm();" onkeyup="previewDailySalesForm()" onchange="previewDailySalesForm()"
                           class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 font-bold text-slate-900 bg-slate-50" />
                       </div>
                       <div>
                         <label class="block text-xs font-bold text-slate-700 mb-1">Actual Sales Hari Ini (Rp) *</label>
                         <input type="number" id="sales-actual" required placeholder="9500000"
-                          oninput="previewDailySalesForm()"
+                          oninput="previewDailySalesForm()" onkeyup="previewDailySalesForm()" onchange="previewDailySalesForm()"
                           class="w-full px-3.5 py-2.5 rounded-xl border-2 border-amberbrand-400 bg-amber-50/30 font-extrabold text-slate-900" />
                       </div>
                     </div>
@@ -1904,7 +1940,7 @@
               </div>
             </div>
 
-            <!-- KOLOM KANAN: PEMBAGIAN % SERVICE KARYAWAN (FINANCE & SUPER ADMIN) -->
+            <!-- KOLOM KANAN: PEMBAGIAN % SERVICE KARYAWAN -->
             <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-sm">
               <div class="flex flex-wrap items-start justify-between gap-2 pb-4 border-b border-slate-100">
                 <div>
@@ -2993,7 +3029,7 @@
       try {
         const res = await callApi({ action: 'deleteEmployee', userId: state.editingEmpId });
         if (res.status === 'ok') { await syncAllDataFromSheets(); closeEmployeeDrawer(); showToast(res.message); renderActivePage(); }
-        else showToast(res.message, true);
+        else showToast(res.message || 'Gagal menghapus data.', true);
       } catch (err) { showToast(err.message, true); }
     }
 
