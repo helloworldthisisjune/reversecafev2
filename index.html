@@ -556,6 +556,7 @@
       return j.includes('cashier') || j.includes('kasir');
     }
 
+    const EVENT_MENU = {id:'reverse-events',label:'Event Reverse',shortLabel:'Event',icon:'calendar-days'};
     const INVOICE_MENU = { id: 'invoice-gen', label: 'Invoice', shortLabel: 'Invoice', icon: 'file-text' };
 
     const ROLE_PERMISSIONS = {
@@ -563,7 +564,7 @@
         defaultPage: 'data-karyawan',
         defaultTitle: 'Data Karyawan & Live Monitoring',
         menus: [
-          INVOICE_MENU,
+          INVOICE_MENU, EVENT_MENU,
           { id: 'data-karyawan', label: 'Data Karyawan', shortLabel: 'Karyawan', icon: 'users' },
           { id: 'target-sales', label: 'Sales & Target', shortLabel: 'Sales', icon: 'trending-up' },
           { id: 'rekap-absensi', label: 'Rekap & Payroll', shortLabel: 'Payroll', icon: 'wallet', showOtBadge: true },
@@ -610,7 +611,7 @@
         menus.splice(1, 0, { id: 'target-sales', label: 'Sales & Target', shortLabel: 'Sales', icon: 'trending-up' });
       }
       if (String(userObj.lokasi || '').trim().toLowerCase() === 'marketing · pt ahbp') {
-        menus.push(INVOICE_MENU);
+        menus.push(INVOICE_MENU, EVENT_MENU);
       }
       return { ...base, menus };
     }
@@ -1302,6 +1303,7 @@
       invoiceState = structuredClone(invoiceDefaults);
       db.invoices = [];
       if (clockInterval) clearInterval(clockInterval);
+      document.getElementById('main-content').replaceChildren();
       state.currentUser = null;
       state.gpsStatus = null;
       savedShiftScrollLeft = null;
@@ -1319,8 +1321,8 @@
       const pendingOt = db.overtime.filter(o => o.status === 'Menunggu Admin').length;
 
       const menus = roleCfg.menus.map(m => ({ ...m, badge: m.showOtBadge ? pendingOt : 0 }));
-      mobNav.className = 'grid h-16';
-      mobNav.style.gridTemplateColumns = `repeat(${menus.length}, minmax(0, 1fr))`;
+      mobNav.className = 'grid h-16 overflow-x-auto';
+      mobNav.style.gridTemplateColumns = `repeat(${menus.length}, minmax(62px, 1fr))`;
 
       sideNav.innerHTML = menus.map(m => {
         const active = state.activePage === m.id;
@@ -1372,6 +1374,92 @@
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
+function mountReverseEvents(main) {
+ main.innerHTML='<div id="event-module"></div>';
+ const root=main.firstChild.attachShadow({mode:'open'}), $=id=>root.getElementById(id);
+ root.innerHTML=`
+ <style>
+ :host{display:block;color:#162840;font:14px/1.55 inherit;font-family:inherit;font-size:14px}
+ *{box-sizing:border-box} [hidden]{display:none!important}
+ header{background:#10243e;color:white;border-radius:20px;padding:26px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px}
+ small{font-weight:800;color:#f8bd53;letter-spacing:2px;font-size:10px}
+ h2,h3,p{margin:0}h2{font-size:26px;letter-spacing:-.8px}h3{font-size:18px;margin-bottom:14px}
+ section,form{background:white;border:1px solid #dee5ec;border-radius:18px;padding:20px;min-width:0}
+ #gate{margin:16px auto;max-width:470px;padding:26px}
+ label{display:block;font-size:12px;font-weight:650}
+ input,select,button{font:inherit;font-size:14px;padding:11px 13px;border-radius:10px;border:1px solid #d5dfe9;color:#162840;background:white;min-width:0}
+ input,select{width:100%;margin:5px 0 12px;font-weight:400}button{font-weight:700;cursor:pointer}button:hover{filter:brightness(.95)}button:disabled{opacity:.65}
+ .gold{background:#ffc252;border-color:#ffc252}.dark{color:white;background:#122943}.red{color:#ae2828}
+ #layout{display:grid;grid-template-columns:1.15fr 1fr;gap:16px}#fields,.filters{display:grid;grid-template-columns:1fr 1fr;column-gap:12px}
+ #fields label:first-child,#fields label:last-child{grid-column:1/-1}
+ .actions{display:flex;flex-wrap:wrap;gap:7px}
+ article{padding:15px 0;border-top:1px solid #e4eaf0;overflow-wrap:anywhere}
+ article b{font-size:16px;display:block}article button{padding:6px 10px;float:right;margin-left:6px}
+ article span{font-size:12px;font-weight:700;color:#97600c}p{color:#53657a;font-size:13px;margin:4px 0 10px}
+ #msg{margin:12px 0;font-weight:600;white-space:pre-wrap}#msg.error{color:#ab2222}
+ #list{max-height:680px;overflow:auto}#stats{color:#e3eaf3;margin:5px 0 0}
+ @media(max-width:850px){#layout{grid-template-columns:1fr}#list{max-height:360px}section,form,header{padding:15px}input,select{font-size:16px} .filters{grid-template-columns:1fr}}
+ </style>
+ <header><div><small>REVERSE CAFÉ &nbsp; / &nbsp; BLOK M</small><h2>Kalender event</h2><p id="stats">Jadwal dan reservasi acara</p></div>
+ <div id="tools" class="actions" hidden><button id="refresh">Muat ulang</button><button id="lock">Kunci</button><button class="gold" id="add">+ Event baru</button></div></header>
+ <div role="status" id="msg"></div>
+ <form id="gate"><h3>Buka kalender</h3><p>Gunakan kode akses event dari admin AHBP.</p><label>Kode akses event<input type="password" id="key" autocomplete="off" required></label><button class="dark">Buka kalender</button></form>
+ <div id="layout" hidden><section><h3>Agenda Reverse</h3><div class="filters"><input type="search" id="search" aria-label="Cari event" placeholder="Cari nama, PIC, venue…"><select id="filter" aria-label="Periode"><option value="all">Semua tanggal</option><option value="week">Sisa minggu ini</option><option value="future">Hari ini & mendatang</option><option value="past">Sudah lewat</option></select></div><div id="list"></div></section>
+ <form id="editor"><h3 id="heading">Event baru</h3><div id="fields"></div><div class="actions"><button class="dark">Simpan event</button><button type="button" id="reset">Reset</button><button type="button" class="red" id="cancel" hidden>Batalkan event</button></div><p>* Wajib diisi. Event baru disimpan di tab Events_Web.</p></form></div>`;
+ const form=$('editor'), fields={nama_event:'Nama event *',tanggal:'Tanggal *',waktu:'Waktu WIB *',venue:'Venue',jumlah_pax:'Jumlah pax',nama_pic:'Nama PIC',no_hp:'No HP',konsumsi:'Konsumsi',leads_by:'Leads by',nominal:'Nominal (Rp)'};
+ let current,rows=[],busy=false,dirty=false,key='';
+ for(const [k,title] of Object.entries(fields)){
+  const l=document.createElement('label'),i=document.createElement('input');l.textContent=title;i.name=k;i.required=title.includes('*');i.type=k==='tanggal'?'date':['nominal','jumlah_pax'].includes(k)?'number':k==='no_hp'?'tel':'text';i.min=k==='jumlah_pax'?1:0;if(k==='waktu')i.placeholder='14.00–17.00';l.append(i);$('fields').append(l);
+ }
+ function edit(r){
+  current=r||{id:'WEB-'+crypto.randomUUID()};dirty=false;
+  for(const k in fields)form.elements[k].value=current[k]??'';
+  $('heading').textContent=r?'Edit event':'Event baru';$('cancel').hidden=!r;
+ }
+ function change(r){if(!dirty||confirm('Buang perubahan yang belum disimpan?')){edit(r);form.scrollIntoView({block:'center'});form.elements.nama_event.focus()}}
+ function render(){
+  const list=$('list');list.replaceChildren();
+  const q=$('search').value.toLowerCase().trim(),f=$('filter').value;
+  const week=r=>r.is_this_week&&r.days_left>=0;
+  $('stats').textContent=rows.filter(week).length+' event tersisa minggu ini · '+rows.length+' event termasuk arsip';
+  const filtered=rows.filter(r=>[r.nama_event,r.tanggal,r.nama_pic,r.venue].join(' ').toLowerCase().includes(q)&&({all:true,week:week(r),future:r.days_left>=0,past:r.days_left<0})[f]);
+  for(const r of filtered.filter(r=>r.days_left>=0).concat(filtered.filter(r=>r.days_left<0).reverse())){
+   const a=document.createElement('article'),b=document.createElement('b'),d=document.createElement('span'),p=document.createElement('p');
+   const web=r.sheet_name==='Events_Web';
+   if(web){const btn=document.createElement('button');btn.textContent='Edit';btn.onclick=()=>change(r);a.append(btn)}
+   d.textContent=[r.status_label,new Date(r.tanggal+'T00:00:00+07:00').toLocaleDateString('id-ID',{timeZone:'Asia/Jakarta',day:'numeric',month:'short',year:'numeric'}),r.waktu].filter(Boolean).join(' · ');
+   b.textContent=r.nama_event;p.textContent=[r.venue,r.jumlah_pax&&r.jumlah_pax+' pax',r.nama_pic,r.no_hp,r.konsumsi,r.leads_by,r.nominal&&(/^\d+$/.test(r.nominal)?'Rp'+Number(r.nominal).toLocaleString('id-ID'):r.nominal),web?'':'Arsip bulanan · hanya baca'].filter(Boolean).join(' · ');
+   a.append(d,b,p);list.append(a);
+  }
+  if(!filtered.length)list.textContent='Tidak ada event yang cocok.';
+ }
+ async function run(action,event){
+  if(busy)return;busy=true;let notice='';
+  const msg=$('msg');msg.className='';msg.textContent='Memproses…';
+  const controls=root.querySelectorAll('button,input,select');controls.forEach(el=>el.disabled=true);
+  try{
+   if(event){
+    const out=await callApi({action,key,event});
+    if(out.status!=='ok')throw Error(out.message||'Gagal menyimpan event.');
+    notice=action==='cancelReverseEvent'?'Event dibatalkan.':'Event tersimpan.';
+    edit();$('search').value='';$('filter').value='all';$('list').replaceChildren();
+   }
+   const res=await callApi({action:'listWebEvents',key});
+   if(res.status!=='ok'||!Array.isArray(res.reverseEvents))throw Error(res.message||'Cek deployment Code_Event_Web.');
+   rows=res.reverseEvents;$('gate').hidden=true;$('tools').hidden=$('layout').hidden=false;$('key').value='';render();msg.textContent=notice||'Kalender sudah diperbarui.';
+  }catch(e){msg.className='error';msg.textContent=(notice?notice+' Muat ulang kalender. ':'')+e.message;if(!$('gate').hidden)key=''}
+  finally{busy=false;controls.forEach(el=>el.disabled=false)}
+ }
+ $('gate').onsubmit=e=>{e.preventDefault();key=$('key').value;edit();run('listWebEvents')};
+ $('lock').onclick=()=>{if(!dirty||confirm('Tutup kalender dan buang perubahan?'))mountReverseEvents(main)};
+ $('refresh').onclick=()=>run('listWebEvents');
+ $('add').onclick=$('reset').onclick=()=>change();
+ $('search').oninput=$('filter').onchange=render;
+ form.oninput=()=>dirty=true;
+ form.onsubmit=e=>{e.preventDefault();run('saveReverseEvent',{id:current.id,revision:current.revision,...Object.fromEntries(new FormData(form))})};
+ $('cancel').onclick=()=>{if(confirm('Batalkan event '+current.nama_event+'?'))run('cancelReverseEvent',{id:current.id,revision:current.revision})};
+}
+
     function renderActivePage() {
       if (!state.currentUser) return;
       const main = document.getElementById('main-content');
@@ -1380,6 +1468,7 @@
       if (!allowedIds.includes(state.activePage)) state.activePage = roleCfg.defaultPage;
 
       switch (state.activePage) {
+        case 'reverse-events': mountReverseEvents(main); break;
         case 'invoice-gen':
           main.innerHTML = renderInvoiceGeneratorPage();
           break;
