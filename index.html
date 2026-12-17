@@ -113,25 +113,30 @@
           <div>
             <label class="block text-sm font-bold text-slate-800 mb-1.5">Masuk sebagai</label>
             <div class="grid grid-cols-2 gap-2.5">
-              <button type="button" data-role-pill="Karyawan" onclick="selectLoginRole('Karyawan')"
+              <button type="button" data-role-pill="Cashier" onclick="selectLoginRole('Cashier')"
                 class="flex items-center justify-center gap-2 py-3 px-3 rounded-xl border-2 border-amberbrand-500 bg-amber-50/80 text-slate-900 font-bold text-xs sm:text-sm transition cursor-pointer">
                 <i data-lucide="user" class="w-4 h-4 shrink-0"></i>
-                <span>Karyawan</span>
+                <span>Cashier</span>
               </button>
-              <button type="button" data-role-pill="Manager Operasional" onclick="selectLoginRole('Manager Operasional')"
+              <button type="button" data-role-pill="Leader Cashier" onclick="selectLoginRole('Leader Cashier')"
+                class="flex items-center justify-center gap-2 py-3 px-3 rounded-xl border border-slate-200 bg-white text-slate-700 font-bold text-xs sm:text-sm hover:bg-slate-50 transition cursor-pointer">
+                <i data-lucide="star" class="w-4 h-4 shrink-0"></i>
+                <span>Leader Cashier</span>
+              </button>
+              <button type="button" data-role-pill="ManagerOps" onclick="selectLoginRole('ManagerOps')"
                 class="flex items-center justify-center gap-2 py-3 px-3 rounded-xl border border-slate-200 bg-white text-slate-700 font-bold text-xs sm:text-sm hover:bg-slate-50 transition cursor-pointer">
                 <i data-lucide="store" class="w-4 h-4 shrink-0"></i>
-                <span>Manager Ops</span>
+                <span>ManagerOps</span>
               </button>
               <button type="button" data-role-pill="Finance" onclick="selectLoginRole('Finance')"
                 class="flex items-center justify-center gap-2 py-3 px-3 rounded-xl border border-slate-200 bg-white text-slate-700 font-bold text-xs sm:text-sm hover:bg-slate-50 transition cursor-pointer">
                 <i data-lucide="wallet" class="w-4 h-4 shrink-0"></i>
                 <span>Finance</span>
               </button>
-              <button type="button" data-role-pill="Super Admin" onclick="selectLoginRole('Super Admin')"
-                class="flex items-center justify-center gap-2 py-3 px-3 rounded-xl border border-slate-200 bg-white text-slate-700 font-bold text-xs sm:text-sm hover:bg-slate-50 transition cursor-pointer">
+              <button type="button" data-role-pill="SuperAdmin" onclick="selectLoginRole('SuperAdmin')"
+                class="col-span-2 flex items-center justify-center gap-2 py-3 px-3 rounded-xl border border-slate-200 bg-white text-slate-700 font-bold text-xs sm:text-sm hover:bg-slate-50 transition cursor-pointer">
                 <i data-lucide="shield" class="w-4 h-4 shrink-0"></i>
-                <span>Super Admin</span>
+                <span>SuperAdmin</span>
               </button>
             </div>
           </div>
@@ -265,10 +270,11 @@
               <div>
                 <label class="block text-xs font-bold text-slate-800 mb-1.5">Peran Akses *</label>
                 <select id="emp-role" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-base sm:text-sm font-bold bg-white focus:ring-2 focus:ring-amberbrand-500 focus:outline-none">
-                  <option value="Karyawan">Karyawan</option>
-                  <option value="Manager Operasional">Manager Operasional</option>
+                  <option value="Cashier">Cashier</option>
+                  <option value="Leader Cashier">Leader Cashier</option>
+                  <option value="ManagerOps">ManagerOps</option>
                   <option value="Finance">Finance</option>
-                  <option value="Super Admin">Super Admin</option>
+                  <option value="SuperAdmin">SuperAdmin</option>
                 </select>
               </div>
             </div>
@@ -530,10 +536,10 @@
     };
 
     // =========================================================================
-    // KONFIGURASI HAK AKSES PER ROLE (RBAC)
+    // KONFIGURASI HAK AKSES PER ROLE (RBAC) — SINKRON DENGAN Code.gs
     // =========================================================================
     const ROLE_PERMISSIONS = {
-      'Super Admin': {
+      'SuperAdmin': {
         defaultPage: 'data-karyawan',
         defaultTitle: 'Data Karyawan & Live Monitoring',
         menus: [
@@ -543,7 +549,7 @@
           { id: 'jadwal-shift-admin', label: 'Jadwal Shift', shortLabel: 'Shift', icon: 'calendar' }
         ]
       },
-      'Manager Operasional': {
+      'ManagerOps': {
         defaultPage: 'target-sales',
         defaultTitle: 'Sales & Target Reverse Cafe',
         menus: [
@@ -559,7 +565,17 @@
           { id: 'rekap-absensi', label: 'Rekap & Payroll', shortLabel: 'Payroll', icon: 'wallet', showOtBadge: true }
         ]
       },
-      'Karyawan': {
+      'Leader Cashier': {
+        defaultPage: 'beranda',
+        defaultTitle: 'Beranda',
+        menus: [
+          { id: 'beranda', label: 'Beranda', shortLabel: 'Beranda', icon: 'home' },
+          { id: 'target-sales', label: 'Sales & Target', shortLabel: 'Sales', icon: 'trending-up' },
+          { id: 'jadwal-shift-user', label: 'Jadwal Shift', shortLabel: 'Jadwal', icon: 'calendar' },
+          { id: 'informasi-gaji', label: 'Gaji & Service', shortLabel: 'Gaji', icon: 'credit-card' }
+        ]
+      },
+      'Cashier': {
         defaultPage: 'beranda',
         defaultTitle: 'Beranda',
         menus: [
@@ -571,21 +587,21 @@
     };
 
     function getRoleConfig(role) {
-      return ROLE_PERMISSIONS[role] || ROLE_PERMISSIONS['Karyawan'];
+      return ROLE_PERMISSIONS[role] || ROLE_PERMISSIONS['Cashier'];
     }
 
     function canInputSales() {
       const r = state.currentUser?.role;
-      return r === 'Super Admin' || r === 'Manager Operasional';
+      return r === 'SuperAdmin' || r === 'ManagerOps' || r === 'Leader Cashier';
     }
 
     function canEditServicePct() {
       const r = state.currentUser?.role;
-      return r === 'Super Admin' || r === 'Finance';
+      return r === 'SuperAdmin' || r === 'Finance';
     }
 
     function getManageableStaff() {
-      return (db.users || []).filter(u => String(u.role || '').trim() !== 'Super Admin');
+      return (db.users || []).filter(u => String(u.role || '').trim() !== 'SuperAdmin');
     }
 
     const SHIFT_CONFIG = {
@@ -627,7 +643,7 @@
     const defaultMonth = TAHUN_OPTIONS.includes(nowInit.getFullYear()) ? nowInit.getMonth() : 11;
 
     let state = {
-      selectedRole: 'Karyawan',
+      selectedRole: 'Cashier',
       currentUser: null,
       activePage: 'beranda',
       empSearch: '',
@@ -807,7 +823,7 @@
           ...u,
           id: normId(u.id),
           nama: String(u.nama || '').trim(),
-          role: String(u.role || 'Karyawan').trim(),
+          role: String(u.role || 'Cashier').trim(),
           status: String(u.status || 'Aktif').trim()
         }));
         db.schedulesByMonth = res.schedulesByMonth || {};
@@ -1114,7 +1130,7 @@
     function buildMonthScheduleMap(users, year, monthIndex) {
       const calDays = getCalendarDaysInMonth(year, monthIndex);
       const map = {};
-      (users || []).filter(u => String(u.role || '').trim() !== 'Super Admin').forEach(u => {
+      (users || []).filter(u => String(u.role || '').trim() !== 'SuperAdmin').forEach(u => {
         const uid = normId(u.id);
         map[uid] = {};
         calDays.forEach(d => { map[uid][d.iso] = computeAutoShiftForDate(u, d); });
@@ -1191,9 +1207,10 @@
       state.selectedRole = role;
       document.querySelectorAll('[data-role-pill]').forEach(btn => {
         const isSelected = btn.getAttribute('data-role-pill') === role;
+        const isFullSpan = btn.getAttribute('data-role-pill') === 'SuperAdmin' ? 'col-span-2 ' : '';
         btn.className = isSelected
-          ? 'flex items-center justify-center gap-2 py-3 px-3 rounded-xl border-2 border-amberbrand-500 bg-amber-50/80 text-slate-900 font-bold text-xs sm:text-sm transition cursor-pointer'
-          : 'flex items-center justify-center gap-2 py-3 px-3 rounded-xl border border-slate-200 bg-white text-slate-700 font-bold text-xs sm:text-sm hover:bg-slate-50 transition cursor-pointer';
+          ? `${isFullSpan}flex items-center justify-center gap-2 py-3 px-3 rounded-xl border-2 border-amberbrand-500 bg-amber-50/80 text-slate-900 font-bold text-xs sm:text-sm transition cursor-pointer`
+          : `${isFullSpan}flex items-center justify-center gap-2 py-3 px-3 rounded-xl border border-slate-200 bg-white text-slate-700 font-bold text-xs sm:text-sm hover:bg-slate-50 transition cursor-pointer`;
       });
     }
 
@@ -1251,7 +1268,7 @@
       renderNavigation();
       renderActivePage();
 
-      if (u.role === 'Karyawan') checkGpsPositionLive();
+      if (u.role === 'Cashier' || u.role === 'Leader Cashier') checkGpsPositionLive();
     }
 
     function logout() {
@@ -1482,7 +1499,7 @@
     async function submitSalesDailyForm(e) {
       e.preventDefault();
       if (!canInputSales()) {
-        showToast('Hanya Manager Operasional & Super Admin yang dapat mengisi Sales.', true);
+        showToast('Hanya ManagerOps, Leader Cashier & SuperAdmin yang dapat mengisi Sales.', true);
         return;
       }
       const btn = document.getElementById('sales-save-btn');
@@ -1569,7 +1586,7 @@
     }
 
     // ==========================================
-    // AUTO-GENERATE LAPORAN CLOSING WA (SESUAI TANGGAL FORM & JAM WIB)
+    // AUTO-GENERATE LAPORAN CLOSING WA
     // ==========================================
     function formatTanggalIndoPendek(isoDate) {
       const clean = normDateISO(isoDate);
@@ -1600,7 +1617,6 @@
     }
 
     function sendSalesReportToWA(targetDateISO = null, targetOutlet = null) {
-      // Ambil tanggal langsung dari input form Tanggal Operasional & jam sekarang
       const tanggal = normDateISO(
         targetDateISO || document.getElementById('sales-tanggal')?.value || getTodayISO()
       );
@@ -1614,7 +1630,6 @@
       const monthIdx = tParts.length >= 2 ? Number(tParts[1]) - 1 : state.selectedMonth;
       const periodLabel = `${BULAN_NAMES[monthIdx]} ${year}`;
 
-      // 1. Data Daily Sales (ambil dari database; jika belum disimpan, pakai angka form)
       const savedDay = (db.salesDaily || []).find(
         r => r.tanggal === tanggal && (outlet === 'Semua Outlet' || r.outlet === outlet)
       );
@@ -1634,13 +1649,11 @@
         dailyAch = m.daily_ach_pct;
       }
 
-      // 2. Data Monthly Achievement (ikut akumulasi sampai bulan tanggal terpilih)
       const summary = getMonthSalesSummary(year, monthIdx, outlet);
       const monthlyTotal = savedDay ? summary.totalActual : (summary.totalActual + actForm);
       const monthlyTarget = summary.latestTargetBulanan || tbForm || 250000000;
       const monthlyAch = monthlyTarget > 0 ? Number(((monthlyTotal / monthlyTarget) * 100).toFixed(1)) : 0;
 
-      // 3. Kelompokkan Man Power per divisi sesuai tanggal operasional
       const outletStaff = getManageableStaff().filter(
         u => u.status === 'Aktif' && (outlet === 'Semua Outlet' || u.lokasi === outlet)
       );
@@ -1677,7 +1690,6 @@
         })
         .join('\n');
 
-      // 4. Susun template ringkas WA
       const pesanWA = [
         `*LAPORAN CLOSING HARIAN — ${outlet.toUpperCase()}*`,
         `📅 ${tglLabel} | ⏰ 07.00 – 22.00 (Kirim: ${jamKirim})`,
@@ -1777,7 +1789,7 @@
 
     async function saveServiceDistributionToPayroll(staffPoolTotal) {
       if (!canEditServicePct()) {
-        showToast('Hanya role Finance & Super Admin yang dapat menyimpan % Service Karyawan.', true);
+        showToast('Hanya role Finance & SuperAdmin yang dapat menyimpan % Service Karyawan.', true);
         return;
       }
       const periodLabel = `${BULAN_NAMES[state.selectedMonth]} ${state.selectedYear}`;
@@ -1949,7 +1961,7 @@
                   <div class="flex items-center justify-between gap-2 pb-3.5 border-b border-slate-100">
                     <div>
                       <h3 id="sales-form-title" class="font-extrabold text-base sm:text-lg text-slate-900">Input Actual Sales & Target Harian</h3>
-                      <p class="text-xs text-slate-500">Diisi oleh Manager Operasional / Super Admin setiap tutup operasional.</p>
+                      <p class="text-xs text-slate-500">Diisi oleh ManagerOps, Leader Cashier / SuperAdmin setiap tutup operasional.</p>
                     </div>
                     <button type="button" id="sales-cancel-edit-btn" onclick="resetSalesDailyForm()" class="hidden px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50">
                       Batal Edit
@@ -2033,7 +2045,7 @@
               ` : `
                 <div class="p-4 rounded-2xl bg-sky-50 border border-sky-200 text-xs text-sky-900 flex items-center gap-2.5">
                   <i data-lucide="info" class="w-4 h-4 text-sky-600 shrink-0"></i>
-                  <span>Input omzet harian dikelola oleh <b>Manager Operasional & Super Admin</b>. Sebagai <b>Finance</b>, Anda dapat memeriksa rekap di bawah dan mengatur pembagian <b>% Service Karyawan</b> di panel kanan.</span>
+                  <span>Input omzet harian dikelola oleh <b>ManagerOps, Leader Cashier & SuperAdmin</b>. Sebagai <b>Finance</b>, Anda dapat memeriksa rekap di bawah dan mengatur pembagian <b>% Service Karyawan</b> di panel kanan.</span>
                 </div>
               `}
 
@@ -2147,7 +2159,7 @@
                 </button>
               ` : `
                 <div class="mt-4 p-3 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-500 text-center">
-                  Persentase pembagian per karyawan diisi oleh <b>Finance / Super Admin</b> dan otomatis muncul di Slip Gaji karyawan.
+                  Persentase pembagian per karyawan diisi oleh <b>Finance / SuperAdmin</b> dan otomatis muncul di Slip Gaji karyawan.
                 </div>
               `}
             </div>
@@ -2607,7 +2619,7 @@
             <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
               <div>
                 <h3 class="font-extrabold text-base text-slate-900">Pengajuan & Riwayat Lembur</h3>
-                <p class="text-xs text-slate-500">Lembur yang disetujui Finance / Admin otomatis menambah Take Home Pay Anda.</p>
+                <p class="text-xs text-slate-500">Lembur yang disetujui Finance / SuperAdmin otomatis menambah Take Home Pay Anda.</p>
               </div>
               <button onclick="openOvertimeModal(false)" class="px-4 py-2.5 rounded-xl bg-amberbrand-500 hover:bg-amberbrand-400 text-navy-950 font-bold text-xs flex items-center gap-1.5 cursor-pointer">
                 <i data-lucide="plus" class="w-4 h-4"></i><span>Ajukan Lembur</span>
@@ -2639,7 +2651,7 @@
     function openOvertimeModal(isAdminInput) {
       const isAdm = Boolean(isAdminInput);
       document.getElementById('ot-modal-title').textContent = isAdm ? 'Input Lembur Karyawan (Langsung Disetujui)' : 'Ajukan Klaim Lembur';
-      document.getElementById('ot-modal-sub').textContent = isAdm ? 'Jam lembur langsung ditambahkan ke perhitungan payroll.' : 'Akan masuk ke antrean verifikasi Finance / Super Admin.';
+      document.getElementById('ot-modal-sub').textContent = isAdm ? 'Jam lembur langsung ditambahkan ke perhitungan payroll.' : 'Akan masuk ke antrean verifikasi Finance / SuperAdmin.';
       document.getElementById('ot-date').value = getTodayISO();
       document.getElementById('ot-note').value = '';
 
@@ -2746,7 +2758,7 @@
     }
 
     // ==========================================
-    // SUPER ADMIN: LIVE ACTIVITY & DATA KARYAWAN
+    // SUPERADMIN: LIVE ACTIVITY & DATA KARYAWAN
     // ==========================================
     function getTodayLiveMonitoringData() {
       const todayStr = getTodayISO();
@@ -2964,9 +2976,10 @@
     });
 
     function getRoleBadgeStyle(role) {
-      if (role === 'Super Admin') return 'bg-navy-900 text-amberbrand-400';
-      if (role === 'Manager Operasional') return 'bg-indigo-100 text-indigo-900';
+      if (role === 'SuperAdmin') return 'bg-navy-900 text-amberbrand-400';
+      if (role === 'ManagerOps') return 'bg-indigo-100 text-indigo-900';
       if (role === 'Finance') return 'bg-emerald-100 text-emerald-900';
+      if (role === 'Leader Cashier') return 'bg-amber-100 text-amber-900';
       return 'bg-slate-100 text-slate-700';
     }
 
@@ -3039,7 +3052,7 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 mb-4 sm:mb-5">
           <div>
             <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Data Karyawan</h2>
-            <p class="text-slate-500 text-xs sm:text-sm mt-1">Atur akun login, peran akses (Karyawan, Manager Operasional, Finance, Super Admin), lokasi, dan gaji.</p>
+            <p class="text-slate-500 text-xs sm:text-sm mt-1">Atur akun login, peran akses (Cashier, Leader Cashier, ManagerOps, Finance, SuperAdmin), lokasi, dan gaji.</p>
           </div>
           <button onclick="openEmployeeDrawer(null)" class="w-full sm:w-auto justify-center px-5 py-3 rounded-xl bg-amberbrand-500 hover:bg-amberbrand-400 text-navy-950 font-bold text-sm flex items-center gap-2 shadow-sm cursor-pointer">
             <i data-lucide="plus" class="w-4 h-4"></i>
@@ -3088,7 +3101,7 @@
 
         document.getElementById('emp-id').value = emp.id;
         document.getElementById('emp-id').readOnly = true;
-        document.getElementById('emp-role').value = emp.role || 'Karyawan';
+        document.getElementById('emp-role').value = emp.role || 'Cashier';
         document.getElementById('emp-nama').value = emp.nama;
         document.getElementById('emp-email').value = emp.email || '';
         document.getElementById('emp-password').value = '';
@@ -3108,7 +3121,7 @@
         document.getElementById('delete-emp-box').classList.add('hidden');
         document.getElementById('emp-id').value = 'AHBP-' + nextNum;
         document.getElementById('emp-id').readOnly = false;
-        document.getElementById('emp-role').value = 'Karyawan';
+        document.getElementById('emp-role').value = 'Cashier';
         document.getElementById('emp-nama').value = '';
         document.getElementById('emp-email').value = '';
         document.getElementById('emp-password').value = '123456';
@@ -3185,7 +3198,7 @@
     }
 
     // ==========================================
-    // JADWAL SHIFT (SUPER ADMIN & MANAGER OPERASIONAL)
+    // JADWAL SHIFT (SUPERADMIN & MANAGEROPS)
     // ==========================================
     function restoreOrCenterShiftScroll() {
       const container = document.getElementById('shift-table-scroll');
@@ -3346,7 +3359,7 @@
     }
 
     // ==========================================
-    // REKAP ABSENSI, LEMBUR & PAYROLL (SUPER ADMIN & FINANCE)
+    // REKAP ABSENSI, LEMBUR & PAYROLL (SUPERADMIN & FINANCE)
     // ==========================================
     function updatePayrollLivePreview(userId, periodLabel, field, value, isNumber = true) {
       const uid = normId(userId);
