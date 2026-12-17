@@ -52,7 +52,7 @@
   </div>
 
   <!-- =========================================================
-       VIEW 1: HALAMAN LOGIN
+       VIEW 1: HALAMAN LOGIN (4 ROLE)
        ========================================================= -->
   <div id="login-view" class="min-h-screen flex flex-col lg:flex-row">
     <div class="lg:w-[47%] bg-gradient-to-br from-[#0A1428] via-[#0D1A33] to-[#081020] text-white px-6 py-6 sm:p-8 lg:p-14 flex flex-col justify-between relative overflow-hidden shrink-0">
@@ -113,30 +113,25 @@
           <div>
             <label class="block text-sm font-bold text-slate-800 mb-1.5">Masuk sebagai</label>
             <div class="grid grid-cols-2 gap-2.5">
-              <button type="button" data-role-pill="Cashier" onclick="selectLoginRole('Cashier')"
+              <button type="button" data-role-pill="Karyawan" onclick="selectLoginRole('Karyawan')"
                 class="flex items-center justify-center gap-2 py-3 px-3 rounded-xl border-2 border-amberbrand-500 bg-amber-50/80 text-slate-900 font-bold text-xs sm:text-sm transition cursor-pointer">
                 <i data-lucide="user" class="w-4 h-4 shrink-0"></i>
-                <span>Cashier</span>
+                <span>Karyawan</span>
               </button>
-              <button type="button" data-role-pill="Leader Cashier" onclick="selectLoginRole('Leader Cashier')"
+              <button type="button" data-role-pill="SuperAdmin" onclick="selectLoginRole('SuperAdmin')"
                 class="flex items-center justify-center gap-2 py-3 px-3 rounded-xl border border-slate-200 bg-white text-slate-700 font-bold text-xs sm:text-sm hover:bg-slate-50 transition cursor-pointer">
-                <i data-lucide="star" class="w-4 h-4 shrink-0"></i>
-                <span>Leader Cashier</span>
+                <i data-lucide="shield" class="w-4 h-4 shrink-0"></i>
+                <span>Super Admin</span>
               </button>
               <button type="button" data-role-pill="ManagerOps" onclick="selectLoginRole('ManagerOps')"
                 class="flex items-center justify-center gap-2 py-3 px-3 rounded-xl border border-slate-200 bg-white text-slate-700 font-bold text-xs sm:text-sm hover:bg-slate-50 transition cursor-pointer">
                 <i data-lucide="store" class="w-4 h-4 shrink-0"></i>
-                <span>ManagerOps</span>
+                <span>Manager Ops</span>
               </button>
               <button type="button" data-role-pill="Finance" onclick="selectLoginRole('Finance')"
                 class="flex items-center justify-center gap-2 py-3 px-3 rounded-xl border border-slate-200 bg-white text-slate-700 font-bold text-xs sm:text-sm hover:bg-slate-50 transition cursor-pointer">
                 <i data-lucide="wallet" class="w-4 h-4 shrink-0"></i>
                 <span>Finance</span>
-              </button>
-              <button type="button" data-role-pill="SuperAdmin" onclick="selectLoginRole('SuperAdmin')"
-                class="col-span-2 flex items-center justify-center gap-2 py-3 px-3 rounded-xl border border-slate-200 bg-white text-slate-700 font-bold text-xs sm:text-sm hover:bg-slate-50 transition cursor-pointer">
-                <i data-lucide="shield" class="w-4 h-4 shrink-0"></i>
-                <span>SuperAdmin</span>
               </button>
             </div>
           </div>
@@ -270,11 +265,10 @@
               <div>
                 <label class="block text-xs font-bold text-slate-800 mb-1.5">Peran Akses *</label>
                 <select id="emp-role" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-base sm:text-sm font-bold bg-white focus:ring-2 focus:ring-amberbrand-500 focus:outline-none">
-                  <option value="Cashier">Cashier</option>
-                  <option value="Leader Cashier">Leader Cashier</option>
-                  <option value="ManagerOps">ManagerOps</option>
+                  <option value="Karyawan">Karyawan</option>
+                  <option value="SuperAdmin">Super Admin</option>
+                  <option value="ManagerOps">Manager Ops</option>
                   <option value="Finance">Finance</option>
-                  <option value="SuperAdmin">SuperAdmin</option>
                 </select>
               </div>
             </div>
@@ -301,8 +295,9 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label class="block text-xs font-bold text-slate-800 mb-1.5">Jabatan / Divisi *</label>
-                <input type="text" id="emp-jabatan" required placeholder="Barista / Finance"
+                <input type="text" id="emp-jabatan" required placeholder="Cashier / Leader Cashier / Barista"
                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-base sm:text-sm font-medium focus:ring-2 focus:ring-amberbrand-500 focus:outline-none" />
+                <p class="text-[10px] text-slate-400 mt-1">Isi <b>Cashier</b> / <b>Leader Cashier</b> agar menu Sales & Target terbuka.</p>
               </div>
               <div>
                 <label class="block text-xs font-bold text-slate-800 mb-1.5">Status Akun</label>
@@ -536,8 +531,30 @@
     };
 
     // =========================================================================
-    // KONFIGURASI HAK AKSES PER ROLE (RBAC) — SINKRON DENGAN Code.gs
+    // KONFIGURASI HAK AKSES PER ROLE (4 ROLE) + SUB-JABATAN CASHIER / LEADER CASHIER
     // =========================================================================
+    function normRoleKey(role) {
+      const r = String(role || '').trim().toLowerCase().replace(/\s+/g, '');
+      if (r === 'superadmin') return 'SuperAdmin';
+      if (r === 'managerops') return 'ManagerOps';
+      if (r === 'finance') return 'Finance';
+      return 'Karyawan';
+    }
+
+    function getRoleDisplayLabel(role) {
+      const k = normRoleKey(role);
+      if (k === 'SuperAdmin') return 'Super Admin';
+      if (k === 'ManagerOps') return 'Manager Ops';
+      if (k === 'Finance') return 'Finance';
+      return 'Karyawan';
+    }
+
+    function isCashierOrLeader(user) {
+      if (!user) return false;
+      const j = String(user.jabatan || '').trim().toLowerCase();
+      return j.includes('cashier') || j.includes('kasir');
+    }
+
     const ROLE_PERMISSIONS = {
       'SuperAdmin': {
         defaultPage: 'data-karyawan',
@@ -550,10 +567,9 @@
         ]
       },
       'ManagerOps': {
-        defaultPage: 'target-sales',
-        defaultTitle: 'Sales & Target Reverse Cafe',
+        defaultPage: 'jadwal-shift-admin',
+        defaultTitle: 'Jadwal Shift',
         menus: [
-          { id: 'target-sales', label: 'Sales & Target', shortLabel: 'Sales', icon: 'trending-up' },
           { id: 'jadwal-shift-admin', label: 'Jadwal Shift', shortLabel: 'Shift', icon: 'calendar' }
         ]
       },
@@ -561,21 +577,11 @@
         defaultPage: 'target-sales',
         defaultTitle: 'Sales & Distribusi Service Charge',
         menus: [
-          { id: 'target-sales', label: 'Sales & Service', shortLabel: 'Service', icon: 'trending-up' },
+          { id: 'target-sales', label: 'Sales & Target', shortLabel: 'Sales', icon: 'trending-up' },
           { id: 'rekap-absensi', label: 'Rekap & Payroll', shortLabel: 'Payroll', icon: 'wallet', showOtBadge: true }
         ]
       },
-      'Leader Cashier': {
-        defaultPage: 'beranda',
-        defaultTitle: 'Beranda',
-        menus: [
-          { id: 'beranda', label: 'Beranda', shortLabel: 'Beranda', icon: 'home' },
-          { id: 'target-sales', label: 'Sales & Target', shortLabel: 'Sales', icon: 'trending-up' },
-          { id: 'jadwal-shift-user', label: 'Jadwal Shift', shortLabel: 'Jadwal', icon: 'calendar' },
-          { id: 'informasi-gaji', label: 'Gaji & Service', shortLabel: 'Gaji', icon: 'credit-card' }
-        ]
-      },
-      'Cashier': {
+      'Karyawan': {
         defaultPage: 'beranda',
         defaultTitle: 'Beranda',
         menus: [
@@ -586,22 +592,39 @@
       }
     };
 
-    function getRoleConfig(role) {
-      return ROLE_PERMISSIONS[role] || ROLE_PERMISSIONS['Cashier'];
+    function getRoleConfig(userOrRole) {
+      const userObj = (userOrRole && typeof userOrRole === 'object') ? userOrRole : null;
+      const roleKey = normRoleKey(userObj ? userObj.role : userOrRole);
+      const base = ROLE_PERMISSIONS[roleKey] || ROLE_PERMISSIONS['Karyawan'];
+
+      if (roleKey === 'Karyawan' && isCashierOrLeader(userObj)) {
+        return {
+          ...base,
+          menus: [
+            { id: 'beranda', label: 'Beranda', shortLabel: 'Beranda', icon: 'home' },
+            { id: 'target-sales', label: 'Sales & Target', shortLabel: 'Sales', icon: 'trending-up' },
+            { id: 'jadwal-shift-user', label: 'Jadwal Shift', shortLabel: 'Jadwal', icon: 'calendar' },
+            { id: 'informasi-gaji', label: 'Gaji & Service', shortLabel: 'Gaji', icon: 'credit-card' }
+          ]
+        };
+      }
+      return base;
     }
 
     function canInputSales() {
-      const r = state.currentUser?.role;
-      return r === 'SuperAdmin' || r === 'ManagerOps' || r === 'Leader Cashier';
+      const u = state.currentUser;
+      if (!u) return false;
+      const r = normRoleKey(u.role);
+      return r === 'SuperAdmin' || (r === 'Karyawan' && isCashierOrLeader(u));
     }
 
     function canEditServicePct() {
-      const r = state.currentUser?.role;
+      const r = normRoleKey(state.currentUser?.role);
       return r === 'SuperAdmin' || r === 'Finance';
     }
 
     function getManageableStaff() {
-      return (db.users || []).filter(u => String(u.role || '').trim() !== 'SuperAdmin');
+      return (db.users || []).filter(u => normRoleKey(u.role) !== 'SuperAdmin');
     }
 
     const SHIFT_CONFIG = {
@@ -643,7 +666,7 @@
     const defaultMonth = TAHUN_OPTIONS.includes(nowInit.getFullYear()) ? nowInit.getMonth() : 11;
 
     let state = {
-      selectedRole: 'Cashier',
+      selectedRole: 'Karyawan',
       currentUser: null,
       activePage: 'beranda',
       empSearch: '',
@@ -823,7 +846,8 @@
           ...u,
           id: normId(u.id),
           nama: String(u.nama || '').trim(),
-          role: String(u.role || 'Cashier').trim(),
+          role: normRoleKey(u.role),
+          jabatan: String(u.jabatan || '').trim(),
           status: String(u.status || 'Aktif').trim()
         }));
         db.schedulesByMonth = res.schedulesByMonth || {};
@@ -967,16 +991,8 @@
       const monthlyAchPct = latestTargetBulanan > 0 ? Number(((totalActual / latestTargetBulanan) * 100).toFixed(1)) : 0;
 
       return {
-        mKey,
-        rows,
-        totalActual,
-        totalTargetHarian,
-        latestTargetBulanan,
-        monthlyAchPct,
-        totalCogs35,
-        totalService25,
-        totalServiceStore,
-        totalServiceStaff
+        mKey, rows, totalActual, totalTargetHarian, latestTargetBulanan,
+        monthlyAchPct, totalCogs35, totalService25, totalServiceStore, totalServiceStaff
       };
     }
 
@@ -1130,7 +1146,7 @@
     function buildMonthScheduleMap(users, year, monthIndex) {
       const calDays = getCalendarDaysInMonth(year, monthIndex);
       const map = {};
-      (users || []).filter(u => String(u.role || '').trim() !== 'SuperAdmin').forEach(u => {
+      (users || []).filter(u => normRoleKey(u.role) !== 'SuperAdmin').forEach(u => {
         const uid = normId(u.id);
         map[uid] = {};
         calDays.forEach(d => { map[uid][d.iso] = computeAutoShiftForDate(u, d); });
@@ -1201,16 +1217,15 @@
     }
 
     // ==========================================
-    // AUTENTIKASI & NAVIGASI
+    // AUTENTIKASI & NAVIGASI (4 ROLE)
     // ==========================================
     function selectLoginRole(role) {
       state.selectedRole = role;
       document.querySelectorAll('[data-role-pill]').forEach(btn => {
         const isSelected = btn.getAttribute('data-role-pill') === role;
-        const isFullSpan = btn.getAttribute('data-role-pill') === 'SuperAdmin' ? 'col-span-2 ' : '';
         btn.className = isSelected
-          ? `${isFullSpan}flex items-center justify-center gap-2 py-3 px-3 rounded-xl border-2 border-amberbrand-500 bg-amber-50/80 text-slate-900 font-bold text-xs sm:text-sm transition cursor-pointer`
-          : `${isFullSpan}flex items-center justify-center gap-2 py-3 px-3 rounded-xl border border-slate-200 bg-white text-slate-700 font-bold text-xs sm:text-sm hover:bg-slate-50 transition cursor-pointer`;
+          ? 'flex items-center justify-center gap-2 py-3 px-3 rounded-xl border-2 border-amberbrand-500 bg-amber-50/80 text-slate-900 font-bold text-xs sm:text-sm transition cursor-pointer'
+          : 'flex items-center justify-center gap-2 py-3 px-3 rounded-xl border border-slate-200 bg-white text-slate-700 font-bold text-xs sm:text-sm hover:bg-slate-50 transition cursor-pointer';
       });
     }
 
@@ -1234,8 +1249,13 @@
         });
 
         if (res.status === 'ok' && res.user) {
-          state.currentUser = { ...res.user, id: normId(res.user.id) };
-          const roleCfg = getRoleConfig(state.currentUser.role);
+          state.currentUser = {
+            ...res.user,
+            id: normId(res.user.id),
+            role: normRoleKey(res.user.role),
+            jabatan: String(res.user.jabatan || '').trim()
+          };
+          const roleCfg = getRoleConfig(state.currentUser);
           state.activePage = roleCfg.defaultPage;
           savedShiftScrollLeft = null;
           await syncAllDataFromSheets();
@@ -1256,19 +1276,20 @@
       document.getElementById('login-view').classList.add('hidden');
       document.getElementById('app-view').classList.remove('hidden');
       const u = state.currentUser;
-      const roleCfg = getRoleConfig(u.role);
+      const roleCfg = getRoleConfig(u);
+      const roleLabel = getRoleDisplayLabel(u.role);
       const initials = getInitials(u.nama);
 
       document.getElementById('user-avatar-badge').textContent = initials;
       document.getElementById('topbar-user-name').textContent = u.nama;
-      document.getElementById('topbar-user-role').textContent = u.role;
-      document.getElementById('mobile-header-subtitle').textContent = `${u.nama} · ${u.role}`;
+      document.getElementById('topbar-user-role').textContent = u.role === 'Karyawan' && u.jabatan ? `${roleLabel} · ${u.jabatan}` : roleLabel;
+      document.getElementById('mobile-header-subtitle').textContent = `${u.nama} · ${roleLabel}`;
       document.getElementById('topbar-title').textContent = roleCfg.defaultTitle;
 
       renderNavigation();
       renderActivePage();
 
-      if (u.role === 'Cashier' || u.role === 'Leader Cashier') checkGpsPositionLive();
+      if (normRoleKey(u.role) === 'Karyawan') checkGpsPositionLive();
     }
 
     function logout() {
@@ -1286,7 +1307,7 @@
       if (!state.currentUser) return;
       const sideNav = document.getElementById('sidebar-nav');
       const mobNav = document.getElementById('mobile-bottom-nav-items');
-      const roleCfg = getRoleConfig(state.currentUser.role);
+      const roleCfg = getRoleConfig(state.currentUser);
       const pendingOt = db.overtime.filter(o => o.status === 'Menunggu Admin').length;
 
       const menus = roleCfg.menus.map(m => ({ ...m, badge: m.showOtBadge ? pendingOt : 0 }));
@@ -1330,10 +1351,10 @@
     }
 
     function navigateTo(pageId, title) {
-      const roleCfg = getRoleConfig(state.currentUser.role);
+      const roleCfg = getRoleConfig(state.currentUser);
       const allowed = roleCfg.menus.some(m => m.id === pageId);
       if (!allowed) {
-        showToast('Akses ditolak untuk peran Anda.', true);
+        showToast('Akses ditolak untuk peran/jabatan Anda.', true);
         return;
       }
       state.activePage = pageId;
@@ -1346,7 +1367,7 @@
     function renderActivePage() {
       if (!state.currentUser) return;
       const main = document.getElementById('main-content');
-      const roleCfg = getRoleConfig(state.currentUser.role);
+      const roleCfg = getRoleConfig(state.currentUser);
       const allowedIds = roleCfg.menus.map(m => m.id);
       if (!allowedIds.includes(state.activePage)) state.activePage = roleCfg.defaultPage;
 
@@ -1499,7 +1520,7 @@
     async function submitSalesDailyForm(e) {
       e.preventDefault();
       if (!canInputSales()) {
-        showToast('Hanya ManagerOps, Leader Cashier & SuperAdmin yang dapat mengisi Sales.', true);
+        showToast('Hanya Cashier, Leader Cashier & Super Admin yang dapat mengisi Sales.', true);
         return;
       }
       const btn = document.getElementById('sales-save-btn');
@@ -1513,13 +1534,14 @@
 
       const m = computeSalesMetrics(tb, th, act);
       const monthKey = tanggal.slice(0, 7);
+      const roleInfo = state.currentUser.role === 'Karyawan' ? (state.currentUser.jabatan || 'Karyawan') : getRoleDisplayLabel(state.currentUser.role);
       const record = {
         id: state.salesEditingId || ('SLS-' + Date.now()),
         tanggal,
         month_key: monthKey,
         outlet,
         ...m,
-        input_by: `${state.currentUser.nama} (${state.currentUser.role})`
+        input_by: `${state.currentUser.nama} (${roleInfo})`
       };
 
       btn.disabled = true;
@@ -1529,6 +1551,7 @@
         const res = await callApi({
           action: 'saveSalesDaily',
           role: state.currentUser.role,
+          jabatan: state.currentUser.jabatan || '',
           record
         });
         if (res.status === 'ok') {
@@ -1569,6 +1592,7 @@
         const res = await callApi({
           action: 'deleteSalesDaily',
           role: state.currentUser.role,
+          jabatan: state.currentUser.jabatan || '',
           id: rowId
         });
         if (res.status === 'ok') {
@@ -1789,7 +1813,7 @@
 
     async function saveServiceDistributionToPayroll(staffPoolTotal) {
       if (!canEditServicePct()) {
-        showToast('Hanya role Finance & SuperAdmin yang dapat menyimpan % Service Karyawan.', true);
+        showToast('Hanya role Finance & Super Admin yang dapat menyimpan % Service Karyawan.', true);
         return;
       }
       const periodLabel = `${BULAN_NAMES[state.selectedMonth]} ${state.selectedYear}`;
@@ -1831,7 +1855,7 @@
           role: state.currentUser.role,
           periode: periodLabel,
           month_key: mKey,
-          updated_by: `${state.currentUser.nama} (${state.currentUser.role})`,
+          updated_by: `${state.currentUser.nama} (${getRoleDisplayLabel(state.currentUser.role)})`,
           items
         });
 
@@ -1961,7 +1985,7 @@
                   <div class="flex items-center justify-between gap-2 pb-3.5 border-b border-slate-100">
                     <div>
                       <h3 id="sales-form-title" class="font-extrabold text-base sm:text-lg text-slate-900">Input Actual Sales & Target Harian</h3>
-                      <p class="text-xs text-slate-500">Diisi oleh ManagerOps, Leader Cashier / SuperAdmin setiap tutup operasional.</p>
+                      <p class="text-xs text-slate-500">Diisi oleh Cashier, Leader Cashier & Super Admin setiap tutup operasional.</p>
                     </div>
                     <button type="button" id="sales-cancel-edit-btn" onclick="resetSalesDailyForm()" class="hidden px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50">
                       Batal Edit
@@ -2045,7 +2069,7 @@
               ` : `
                 <div class="p-4 rounded-2xl bg-sky-50 border border-sky-200 text-xs text-sky-900 flex items-center gap-2.5">
                   <i data-lucide="info" class="w-4 h-4 text-sky-600 shrink-0"></i>
-                  <span>Input omzet harian dikelola oleh <b>ManagerOps, Leader Cashier & SuperAdmin</b>. Sebagai <b>Finance</b>, Anda dapat memeriksa rekap di bawah dan mengatur pembagian <b>% Service Karyawan</b> di panel kanan.</span>
+                  <span>Input omzet harian dikelola oleh <b>Cashier, Leader Cashier & Super Admin</b>. Sebagai <b>Finance</b>, Anda dapat memeriksa rekap di bawah dan mengatur pembagian <b>% Service Karyawan</b> di panel kanan.</span>
                 </div>
               `}
 
@@ -2159,7 +2183,7 @@
                 </button>
               ` : `
                 <div class="mt-4 p-3 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-500 text-center">
-                  Persentase pembagian per karyawan diisi oleh <b>Finance / SuperAdmin</b> dan otomatis muncul di Slip Gaji karyawan.
+                  Persentase pembagian per karyawan diisi oleh <b>Finance / Super Admin</b> dan otomatis muncul di Slip Gaji karyawan.
                 </div>
               `}
             </div>
@@ -2619,7 +2643,7 @@
             <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
               <div>
                 <h3 class="font-extrabold text-base text-slate-900">Pengajuan & Riwayat Lembur</h3>
-                <p class="text-xs text-slate-500">Lembur yang disetujui Finance / SuperAdmin otomatis menambah Take Home Pay Anda.</p>
+                <p class="text-xs text-slate-500">Lembur yang disetujui Finance / Super Admin otomatis menambah Take Home Pay Anda.</p>
               </div>
               <button onclick="openOvertimeModal(false)" class="px-4 py-2.5 rounded-xl bg-amberbrand-500 hover:bg-amberbrand-400 text-navy-950 font-bold text-xs flex items-center gap-1.5 cursor-pointer">
                 <i data-lucide="plus" class="w-4 h-4"></i><span>Ajukan Lembur</span>
@@ -2651,7 +2675,7 @@
     function openOvertimeModal(isAdminInput) {
       const isAdm = Boolean(isAdminInput);
       document.getElementById('ot-modal-title').textContent = isAdm ? 'Input Lembur Karyawan (Langsung Disetujui)' : 'Ajukan Klaim Lembur';
-      document.getElementById('ot-modal-sub').textContent = isAdm ? 'Jam lembur langsung ditambahkan ke perhitungan payroll.' : 'Akan masuk ke antrean verifikasi Finance / SuperAdmin.';
+      document.getElementById('ot-modal-sub').textContent = isAdm ? 'Jam lembur langsung ditambahkan ke perhitungan payroll.' : 'Akan masuk ke antrean verifikasi Finance / Super Admin.';
       document.getElementById('ot-date').value = getTodayISO();
       document.getElementById('ot-note').value = '';
 
@@ -2758,7 +2782,7 @@
     }
 
     // ==========================================
-    // SUPERADMIN: LIVE ACTIVITY & DATA KARYAWAN
+    // SUPER ADMIN: LIVE ACTIVITY & DATA KARYAWAN
     // ==========================================
     function getTodayLiveMonitoringData() {
       const todayStr = getTodayISO();
@@ -2976,10 +3000,10 @@
     });
 
     function getRoleBadgeStyle(role) {
-      if (role === 'SuperAdmin') return 'bg-navy-900 text-amberbrand-400';
-      if (role === 'ManagerOps') return 'bg-indigo-100 text-indigo-900';
-      if (role === 'Finance') return 'bg-emerald-100 text-emerald-900';
-      if (role === 'Leader Cashier') return 'bg-amber-100 text-amber-900';
+      const k = normRoleKey(role);
+      if (k === 'SuperAdmin') return 'bg-navy-900 text-amberbrand-400';
+      if (k === 'ManagerOps') return 'bg-indigo-100 text-indigo-900';
+      if (k === 'Finance') return 'bg-emerald-100 text-emerald-900';
       return 'bg-slate-100 text-slate-700';
     }
 
@@ -2989,7 +3013,7 @@
         const matchText = String(u.nama || '').toLowerCase().includes(q) ||
                           String(u.id || '').toLowerCase().includes(q) ||
                           String(u.jabatan || '').toLowerCase().includes(q) ||
-                          String(u.role || '').toLowerCase().includes(q);
+                          getRoleDisplayLabel(u.role).toLowerCase().includes(q);
         const matchLoc = state.empLocation === 'Semua Lokasi' || u.lokasi === state.empLocation;
         return matchText && matchLoc;
       });
@@ -3025,7 +3049,7 @@
                   <td class="py-3.5 px-4 text-slate-700 font-semibold">${emp.id}</td>
                   <td class="py-3.5 px-4 text-slate-700">${emp.jabatan}</td>
                   <td class="py-3.5 px-4 text-slate-700">${emp.lokasi}</td>
-                  <td class="py-3.5 px-4"><span class="px-2.5 py-1 rounded-lg text-xs font-bold ${getRoleBadgeStyle(emp.role)}">${emp.role}</span></td>
+                  <td class="py-3.5 px-4"><span class="px-2.5 py-1 rounded-lg text-xs font-bold ${getRoleBadgeStyle(emp.role)}">${getRoleDisplayLabel(emp.role)}</span></td>
                   <td class="py-3.5 px-4"><span class="px-3 py-1 rounded-full text-xs font-bold ${emp.status === 'Aktif' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}">${emp.status}</span></td>
                   <td class="py-3.5 px-4 text-right">
                     <button onclick="openEmployeeDrawer('${emp.id}')" class="inline-flex items-center gap-1.5 text-slate-700 hover:text-amberbrand-600 font-bold text-xs px-3 py-1.5 rounded-lg hover:bg-amber-50 transition cursor-pointer">
@@ -3052,7 +3076,7 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 mb-4 sm:mb-5">
           <div>
             <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Data Karyawan</h2>
-            <p class="text-slate-500 text-xs sm:text-sm mt-1">Atur akun login, peran akses (Cashier, Leader Cashier, ManagerOps, Finance, SuperAdmin), lokasi, dan gaji.</p>
+            <p class="text-slate-500 text-xs sm:text-sm mt-1">Atur akun login, peran akses (Karyawan, Super Admin, Manager Ops, Finance), jabatan (Cashier/Leader Cashier), dan gaji.</p>
           </div>
           <button onclick="openEmployeeDrawer(null)" class="w-full sm:w-auto justify-center px-5 py-3 rounded-xl bg-amberbrand-500 hover:bg-amberbrand-400 text-navy-950 font-bold text-sm flex items-center gap-2 shadow-sm cursor-pointer">
             <i data-lucide="plus" class="w-4 h-4"></i>
@@ -3101,7 +3125,7 @@
 
         document.getElementById('emp-id').value = emp.id;
         document.getElementById('emp-id').readOnly = true;
-        document.getElementById('emp-role').value = emp.role || 'Cashier';
+        document.getElementById('emp-role').value = normRoleKey(emp.role);
         document.getElementById('emp-nama').value = emp.nama;
         document.getElementById('emp-email').value = emp.email || '';
         document.getElementById('emp-password').value = '';
@@ -3121,7 +3145,7 @@
         document.getElementById('delete-emp-box').classList.add('hidden');
         document.getElementById('emp-id').value = 'AHBP-' + nextNum;
         document.getElementById('emp-id').readOnly = false;
-        document.getElementById('emp-role').value = 'Cashier';
+        document.getElementById('emp-role').value = 'Karyawan';
         document.getElementById('emp-nama').value = '';
         document.getElementById('emp-email').value = '';
         document.getElementById('emp-password').value = '123456';
@@ -3198,7 +3222,7 @@
     }
 
     // ==========================================
-    // JADWAL SHIFT (SUPERADMIN & MANAGEROPS)
+    // JADWAL SHIFT (SUPER ADMIN & MANAGER OPS)
     // ==========================================
     function restoreOrCenterShiftScroll() {
       const container = document.getElementById('shift-table-scroll');
@@ -3359,7 +3383,7 @@
     }
 
     // ==========================================
-    // REKAP ABSENSI, LEMBUR & PAYROLL (SUPERADMIN & FINANCE)
+    // REKAP ABSENSI, LEMBUR & PAYROLL (SUPER ADMIN & FINANCE)
     // ==========================================
     function updatePayrollLivePreview(userId, periodLabel, field, value, isNumber = true) {
       const uid = normId(userId);
@@ -3464,13 +3488,13 @@
           <!-- TABS -->
           <div class="flex flex-wrap gap-2 border-b border-slate-200 pb-3">
             <button onclick="state.recapTab='kehadiran'; renderActivePage();" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold cursor-pointer ${state.recapTab==='kehadiran' ? 'bg-navy-900 text-amberbrand-400' : 'bg-white border border-slate-200 text-slate-700'}">
-1. Rekap Kehadiran
+              1. Rekap Kehadiran
             </button>
             <button onclick="state.recapTab='lembur'; renderActivePage();" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold cursor-pointer ${state.recapTab==='lembur' ? 'bg-navy-900 text-amberbrand-400' : 'bg-white border border-slate-200 text-slate-700'}">
-2. Persetujuan Lembur (${monthOvertimes.filter(o=>o.status==='Menunggu Admin').length})
+              2. Persetujuan Lembur (${monthOvertimes.filter(o=>o.status==='Menunggu Admin').length})
             </button>
             <button onclick="state.recapTab='payroll'; renderActivePage();" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold cursor-pointer ${state.recapTab==='payroll' ? 'bg-navy-900 text-amberbrand-400' : 'bg-white border border-slate-200 text-slate-700'}">
-3. Prorata, Service & Slip Gaji
+              3. Prorata, Service & Slip Gaji
             </button>
           </div>
 
