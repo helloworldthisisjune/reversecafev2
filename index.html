@@ -556,12 +556,14 @@
       return j.includes('cashier') || j.includes('kasir');
     }
 
+    const INVOICE_MENU = { id: 'invoice-gen', label: 'Invoice', shortLabel: 'Invoice', icon: 'file-text' };
+
     const ROLE_PERMISSIONS = {
       'SuperAdmin': {
         defaultPage: 'data-karyawan',
         defaultTitle: 'Data Karyawan & Live Monitoring',
         menus: [
-          { id: 'invoice-gen', label: 'Invoice', shortLabel: 'Invoice', icon: 'file-text' },
+          INVOICE_MENU,
           { id: 'data-karyawan', label: 'Data Karyawan', shortLabel: 'Karyawan', icon: 'users' },
           { id: 'target-sales', label: 'Sales & Target', shortLabel: 'Sales', icon: 'trending-up' },
           { id: 'rekap-absensi', label: 'Rekap & Payroll', shortLabel: 'Payroll', icon: 'wallet', showOtBadge: true },
@@ -572,7 +574,7 @@
         defaultPage: 'jadwal-shift-admin',
         defaultTitle: 'Jadwal Shift',
         menus: [
-          { id: 'invoice-gen', label: 'Invoice', shortLabel: 'Invoice', icon: 'file-text' },
+          INVOICE_MENU,
           { id: 'jadwal-shift-admin', label: 'Jadwal Shift', shortLabel: 'Shift', icon: 'calendar' }
         ]
       },
@@ -580,7 +582,7 @@
         defaultPage: 'target-sales',
         defaultTitle: 'Sales & Distribusi Service Charge',
         menus: [
-          { id: 'invoice-gen', label: 'Invoice', shortLabel: 'Invoice', icon: 'file-text' },
+          INVOICE_MENU,
           { id: 'target-sales', label: 'Sales & Target', shortLabel: 'Sales', icon: 'trending-up' },
           { id: 'rekap-absensi', label: 'Rekap & Payroll', shortLabel: 'Payroll', icon: 'wallet', showOtBadge: true }
         ]
@@ -601,18 +603,16 @@
       const roleKey = normRoleKey(userObj ? userObj.role : userOrRole);
       const base = ROLE_PERMISSIONS[roleKey] || ROLE_PERMISSIONS['Karyawan'];
 
-      if (roleKey === 'Karyawan' && isCashierOrLeader(userObj)) {
-        return {
-          ...base,
-          menus: [
-            { id: 'beranda', label: 'Beranda', shortLabel: 'Beranda', icon: 'home' },
-            { id: 'target-sales', label: 'Sales & Target', shortLabel: 'Sales', icon: 'trending-up' },
-            { id: 'jadwal-shift-user', label: 'Jadwal Shift', shortLabel: 'Jadwal', icon: 'calendar' },
-            { id: 'informasi-gaji', label: 'Gaji & Service', shortLabel: 'Gaji', icon: 'credit-card' }
-          ]
-        };
+      if (roleKey !== 'Karyawan' || !userObj) return base;
+
+      const menus = [...base.menus];
+      if (isCashierOrLeader(userObj)) {
+        menus.splice(1, 0, { id: 'target-sales', label: 'Sales & Target', shortLabel: 'Sales', icon: 'trending-up' });
       }
-      return base;
+      if (String(userObj.lokasi || '').trim().toLowerCase() === 'marketing · pt ahbp') {
+        menus.push(INVOICE_MENU);
+      }
+      return { ...base, menus };
     }
 
     function canInputSales() {
