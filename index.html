@@ -1515,12 +1515,10 @@
           record
         });
         if (res.status === 'ok') {
-          // Upsert langsung di state lokal agar instan terlihat
           const localIdx = db.salesDaily.findIndex(x => normId(x.id) === normId(record.id) || (x.tanggal === record.tanggal && x.outlet === record.outlet));
           if (localIdx >= 0) db.salesDaily[localIdx] = record;
           else db.salesDaily.push(record);
 
-          // Pindahkan filter bulan/tahun tampilan ke bulan tanggal yang baru diinput
           const tParts = tanggal.split('-');
           if (tParts.length >= 2) {
             state.selectedYear = Number(tParts[0]);
@@ -1568,6 +1566,151 @@
         showToast('Dihapus dari tampilan.', true);
         renderActivePage();
       }
+    }
+
+    // ==========================================
+    // AUTO-GENERATE LAPORAN CLOSING WA (SESUAI TANGGAL FORM & JAM WIB)
+    // ==========================================
+    function formatTanggalIndoPendek(isoDate) {
+      const clean = normDateISO(isoDate);
+      const parts = clean.split('-');
+      if (parts.length < 3) return clean;
+      const y = Number(parts[0]), m = Number(parts[1]) - 1, d = Number(parts[2]);
+      const dt = new Date(y, m, d);
+      const hari = HARI_FULL[dt.getDay()];
+      return `${hari}, ${String(d).padStart(2, '0')}/${String(m + 1).padStart(2, '0')}/${y}`;
+    }
+
+    function getShiftShortCode(shiftName) {
+      const s = String(shiftName || '').toLowerCase();
+      if (s === 'morning' || s === 'pagi') return 'P';
+      if (s === 'middle') return 'M';
+      if (s === 'afternoon' || s === 'siang' || s === 'closing') return 'S';
+      if (s === 'office') return 'Office';
+      return shiftName;
+    }
+
+    function getDivisionKey(jabatan) {
+      const j = String(jabatan || '').toLowerCase();
+      if (j.includes('office') || j.includes('admin') || j.includes('hr') || j.includes('finance')) return 'Office';
+      if (j.includes('kasir') || j.includes('cashier')) return 'Kasir';
+      if (j.includes('kitchen') || j.includes('cook') || j.includes('chef')) return 'Kitchen';
+      if (j.includes('bar')) return 'Bar';
+      return 'Waitress';
+    }
+
+    function sendSalesReportToWA(targetDateISO = null, targetOutlet = null) {
+      // Ambil tanggal langsung dari input form Tanggal Operasional & jam sekarang
+      const tanggal = normDateISO(
+        targetDateISO || document.getElementById('sales-tanggal')?.value || getTodayISO()
+      );
+      const outlet = targetOutlet || document.getElementById('sales-outlet-input')?.value || state.salesOutlet;
+      const now = new Date();
+      const jamKirim = `${String(now.getHours()).padStart(2, '0')}.${String(now.getMinutes()).padStart(2, '0')} WIB`;
+      const tglLabel = formatTanggalIndoPendek(tanggal);
+
+      const tParts = tanggal.split('-');
+      const year = tParts.length >= 2 ? Number(tParts[0]) : state.selectedYear;
+      const monthIdx = tParts.length >= 2 ? Number(tParts[1]) - 1 : state.selectedMonth;
+      const periodLabel = `${BULAN_NAMES[monthIdx]} ${year}`;
+
+      // 1. Data Daily Sales (ambil dari database; jika belum disimpan, pakai angka form)
+      const savedDay = (db.salesDaily || []).find(
+        r => r.tanggal === tanggal && (outlet === 'Semua Outlet' || r.outlet === outlet)
+      );
+      const tbForm = Number(document.getElementById('sales-target-bulanan')?.value || 0);
+      const thForm = Number(document.getElementById('sales-target-harian')?.value || 0);
+      const actForm = Number(document.getElementById('sales-actual')?.value || 0);
+
+      let dailyActual = 0, dailyTarget = 0, dailyAch = 0;
+      if (savedDay) {
+        dailyActual = Number(savedDay.actual_sales || 0);
+        dailyTarget = Number(savedDay.target_harian || 0);
+        dailyAch = Number(savedDay.daily_ach_pct || 0);
+      } else {
+        const m = computeSalesMetrics(tbForm, thForm, actForm);
+        dailyActual = m.actual_sales;
+        dailyTarget = m.target_harian;
+        dailyAch = m.daily_ach_pct;
+      }
+
+      // 2. Data Monthly Achievement (ikut akumulasi sampai bulan tanggal terpilih)
+      const summary = getMonthSalesSummary(year, monthIdx, outlet);
+      const monthlyTotal = savedDay ? summary.totalActual : (summary.totalActual + actForm);
+      const monthlyTarget = summary.latestTargetBulanan || tbForm || 250000000;
+      const monthlyAch = monthlyTarget > 0 ? Number(((monthlyTotal / monthlyTarget) * 100).toFixed(1)) : 0;
+
+      // 3. Kelompokkan Man Power per divisi sesuai tanggal operasional
+      const outletStaff = getManageableStaff().filter(
+        u => u.status === 'Aktif' && (outlet === 'Semua Outlet' || u.lokasi === outlet)
+      );
+      const divisions = { Office: [], Kasir: [], Kitchen: [], Bar: [], Waitress: [] };
+      const offByDiv = { Office: [], Kasir: [], Kitchen: [], Bar: [], Waitress: [] };
+      const absentList = [];
+
+      outletStaff.forEach(emp => {
+        const uid = normId(emp.id);
+        const div = getDivisionKey(emp.jabatan);
+        const att = (db.attendance || []).find(
+          a => normId(a.user_id) === uid && normDateISO(a.tanggal) === tanggal
+        );
+        const sh = att?.shift_hari_ini || getShiftForUserOnDate(emp, tanggal);
+        const namaPendek = String(emp.nama || '').trim().split(' ')[0];
+
+        if (['Sakit', 'Izin', 'Cuti'].includes(sh)) {
+          absentList.push(`${namaPendek} (${sh})`);
+        } else if (sh === 'Libur') {
+          offByDiv[div].push(namaPendek);
+        } else {
+          const code = getShiftShortCode(sh);
+          const tanda = (att && att.clock_in) ? '✓' : '';
+          divisions[div].push(`${namaPendek} (${code}${tanda ? ' ' + tanda : ''})`);
+        }
+      });
+
+      const manPowerLines = Object.keys(divisions)
+        .filter(d => divisions[d].length > 0 || offByDiv[d].length > 0)
+        .map(d => {
+          const masuk = divisions[d].length > 0 ? divisions[d].join(', ') : '-';
+          const off = offByDiv[d].length > 0 ? ` | _OFF: ${offByDiv[d].join(', ')}_` : '';
+          return `• *${d}:* ${masuk}${off}`;
+        })
+        .join('\n');
+
+      // 4. Susun template ringkas WA
+      const pesanWA = [
+        `*LAPORAN CLOSING HARIAN — ${outlet.toUpperCase()}*`,
+        `📅 ${tglLabel} | ⏰ 07.00 – 22.00 (Kirim: ${jamKirim})`,
+        ``,
+        `*1. STATUS OPERASIONAL*`,
+        `✅ WiFi · Spotify · Display · Kebersihan (All Area)`,
+        `❌ GoFood · GrabFood`,
+        ``,
+        `*2. MAN POWER (IN CHARGE)*`,
+        manPowerLines || '• Belum ada jadwal/absensi tercatat',
+        `_(Ket: P=Pagi, M=Middle, S=Siang, ✓=Sudah Clock-In | Izin/Sakit/Cuti: ${absentList.length ? absentList.join(', ') : '-'})_`,
+        ``,
+        `*3. INFORMASI PRODUK*`,
+        `• *Sold Out:* -`,
+        `• *Upsell:* -`,
+        `• *Waste / Limit / Push Sell:* -`,
+        ``,
+        `*4. ISSUE & ACTION PLAN*`,
+        `• *Issue:* -`,
+        `• *Action:* -`,
+        ``,
+        `*5. PENCAPAIAN SALES*`,
+        `• *Total Sales:* *${formatRupiah(dailyActual)}*`,
+        `• *Target Harian:* ${formatRupiah(dailyTarget)} *(${dailyAch}%)*`,
+        `• *Diskon (Soft Opening / Kondisional / ENT / EvRyde):* -`,
+        ``,
+        `*📊 MONTHLY ACHIEVEMENT (${periodLabel.toUpperCase()})*`,
+        `• Terkumpul: *${formatRupiah(monthlyTotal)}* / ${formatRupiah(monthlyTarget)} *(${monthlyAch}%)*`,
+        ``,
+        `Bismillah, terima kasih kerja kerasnya hari ini team 🙏🏻`
+      ].join('\n');
+
+      window.open(`https://wa.me/?text=${encodeURIComponent(pesanWA)}`, '_blank');
     }
 
     function updateServicePctDraft(userId, pctVal, staffPoolTotal) {
@@ -1874,10 +2017,17 @@
                       </div>
                     </div>
 
-                    <button type="submit" id="sales-save-btn"
-                      class="w-full py-3 px-5 rounded-xl bg-amberbrand-500 hover:bg-amberbrand-400 text-navy-950 font-bold text-sm shadow-sm transition cursor-pointer">
-                      Simpan Sales Harian
-                    </button>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <button type="submit" id="sales-save-btn"
+                        class="w-full py-3 px-5 rounded-xl bg-amberbrand-500 hover:bg-amberbrand-400 text-navy-950 font-bold text-sm shadow-sm transition cursor-pointer">
+                        Simpan Sales Harian
+                      </button>
+                      <button type="button" onclick="sendSalesReportToWA()"
+                        class="w-full py-3 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-sm transition cursor-pointer">
+                        <i data-lucide="send" class="w-4 h-4"></i>
+                        <span>Kirim Laporan WA</span>
+                      </button>
+                    </div>
                   </form>
                 </div>
               ` : `
@@ -1928,6 +2078,7 @@
                           </td>
                           ${allowSalesEdit ? `
                             <td class="py-3 px-3 text-right whitespace-nowrap">
+                              <button onclick="sendSalesReportToWA('${r.tanggal}', '${r.outlet}')" class="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-700 hover:bg-emerald-100 mr-1 cursor-pointer">WA</button>
                               <button onclick="editSalesDailyRow('${r.id}')" class="px-2.5 py-1 rounded-lg border border-slate-200 text-xs font-bold text-slate-700 hover:bg-amber-50 mr-1 cursor-pointer">Edit</button>
                               <button onclick="deleteSalesDailyRow('${r.id}')" class="px-2 py-1 rounded-lg text-xs font-bold text-rose-600 hover:bg-rose-50 cursor-pointer">Hapus</button>
                             </td>
@@ -3300,13 +3451,13 @@
           <!-- TABS -->
           <div class="flex flex-wrap gap-2 border-b border-slate-200 pb-3">
             <button onclick="state.recapTab='kehadiran'; renderActivePage();" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold cursor-pointer ${state.recapTab==='kehadiran' ? 'bg-navy-900 text-amberbrand-400' : 'bg-white border border-slate-200 text-slate-700'}">
-              1. Rekap Kehadiran
+1. Rekap Kehadiran
             </button>
             <button onclick="state.recapTab='lembur'; renderActivePage();" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold cursor-pointer ${state.recapTab==='lembur' ? 'bg-navy-900 text-amberbrand-400' : 'bg-white border border-slate-200 text-slate-700'}">
-              2. Persetujuan Lembur (${monthOvertimes.filter(o=>o.status==='Menunggu Admin').length})
+2. Persetujuan Lembur (${monthOvertimes.filter(o=>o.status==='Menunggu Admin').length})
             </button>
             <button onclick="state.recapTab='payroll'; renderActivePage();" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold cursor-pointer ${state.recapTab==='payroll' ? 'bg-navy-900 text-amberbrand-400' : 'bg-white border border-slate-200 text-slate-700'}">
-              3. Prorata, Service & Slip Gaji
+3. Prorata, Service & Slip Gaji
             </button>
           </div>
 
