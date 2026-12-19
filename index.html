@@ -114,10 +114,15 @@
           <div>
             <label class="block text-sm font-bold text-slate-800 mb-1.5">Masuk sebagai</label>
             <div class="grid grid-cols-2 gap-2.5">
-              <button type="button" data-role-pill="Karyawan" onclick="selectLoginRole('Karyawan')"
+              <button type="button" data-role-pill="Cashier" onclick="selectLoginRole('Cashier')"
                 class="flex items-center justify-center gap-2 py-3 px-3 rounded-xl border-2 border-amberbrand-500 bg-amber-50/80 text-slate-900 font-bold text-xs sm:text-sm transition cursor-pointer">
                 <i data-lucide="user" class="w-4 h-4 shrink-0"></i>
-                <span>Karyawan</span>
+                <span>Karyawan / Cashier</span>
+              </button>
+              <button type="button" data-role-pill="Leader Cashier" onclick="selectLoginRole('Leader Cashier')"
+                class="flex items-center justify-center gap-2 py-3 px-3 rounded-xl border border-slate-200 bg-white text-slate-700 font-bold text-xs sm:text-sm hover:bg-slate-50 transition cursor-pointer">
+                <i data-lucide="badge-check" class="w-4 h-4 shrink-0"></i>
+                <span>Leader Cashier</span>
               </button>
               <button type="button" data-role-pill="SuperAdmin" onclick="selectLoginRole('SuperAdmin')"
                 class="flex items-center justify-center gap-2 py-3 px-3 rounded-xl border border-slate-200 bg-white text-slate-700 font-bold text-xs sm:text-sm hover:bg-slate-50 transition cursor-pointer">
@@ -266,7 +271,8 @@
               <div>
                 <label class="block text-xs font-bold text-slate-800 mb-1.5">Peran Akses *</label>
                 <select id="emp-role" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-base sm:text-sm font-bold bg-white focus:ring-2 focus:ring-amberbrand-500 focus:outline-none">
-                  <option value="Karyawan">Karyawan</option>
+                  <option value="Cashier">Karyawan / Cashier</option>
+                  <option value="Leader Cashier">Leader Cashier</option>
                   <option value="SuperAdmin">Super Admin</option>
                   <option value="ManagerOps">Manager Ops</option>
                   <option value="Finance">Finance</option>
@@ -535,25 +541,34 @@
     // KONFIGURASI HAK AKSES PER ROLE (4 ROLE) + SUB-JABATAN CASHIER / LEADER CASHIER
     // =========================================================================
     function normRoleKey(role) {
-      const r = String(role || '').trim().toLowerCase().replace(/\s+/g, '');
-      if (r === 'superadmin') return 'SuperAdmin';
-      if (r === 'managerops') return 'ManagerOps';
-      if (r === 'finance') return 'Finance';
-      return 'Karyawan';
+      const r = String(role || '').trim().toLowerCase();
+      if (r === 'super admin' || r === 'superadmin' || r === 'admin') return 'SuperAdmin';
+      if (r.includes('manager ops') || r.includes('managerops') || r.includes('operasional') || r === 'manager') return 'ManagerOps';
+      if (r.includes('finance') || r.includes('keuangan')) return 'Finance';
+      if (r.includes('leader cashier') || r.includes('leadercashier') || r.includes('leader')) return 'Leader Cashier';
+      if (r.includes('cashier') || r.includes('kasir')) return 'Cashier';
+      return 'Cashier';
     }
+    function staffRole(role) { return ['Cashier','Leader Cashier'].includes(normRoleKey(role)); }
+
+
+
+
+
+
 
     function getRoleDisplayLabel(role) {
       const k = normRoleKey(role);
       if (k === 'SuperAdmin') return 'Super Admin';
       if (k === 'ManagerOps') return 'Manager Ops';
       if (k === 'Finance') return 'Finance';
-      return 'Karyawan';
+      return k === 'Leader Cashier' ? k : 'Karyawan / Cashier';
     }
 
     function isCashierOrLeader(user) {
       if (!user) return false;
       const j = String(user.jabatan || '').trim().toLowerCase();
-      return j.includes('cashier') || j.includes('kasir');
+      return normRoleKey(user.role) === 'Leader Cashier' || j.includes('cashier') || j.includes('kasir');
     }
 
     const EVENT_MENU = {id:'reverse-events',label:'Event Reverse',shortLabel:'Event',icon:'calendar-days'};
@@ -575,6 +590,7 @@
         defaultPage: 'jadwal-shift-admin',
         defaultTitle: 'Jadwal Shift',
         menus: [
+          { id: 'target-sales', label: 'Sales & Target', shortLabel: 'Sales', icon: 'trending-up' },
           INVOICE_MENU,
           { id: 'jadwal-shift-admin', label: 'Jadwal Shift', shortLabel: 'Shift', icon: 'calendar' }
         ]
@@ -606,7 +622,7 @@
 
       const cafe=userObj && String(userObj.lokasi||'').trim().toLowerCase()==='reverse café · blok m';
       if(cafe && roleKey==='ManagerOps')return {...base,menus:[...base.menus,EVENT_MENU]};
-      if (roleKey !== 'Karyawan' || !userObj) return base;
+      if (!staffRole(roleKey) || !userObj) return base;
 
       const menus = [...base.menus];
       if(cafe)menus.push(EVENT_MENU);
@@ -623,12 +639,12 @@
       const u = state.currentUser;
       if (!u) return false;
       const r = normRoleKey(u.role);
-      return r === 'SuperAdmin' || (r === 'Karyawan' && isCashierOrLeader(u));
+      return ['SuperAdmin','ManagerOps','Finance'].includes(r) || (staffRole(r) && isCashierOrLeader(u));
     }
 
     function canEditServicePct() {
       const r = normRoleKey(state.currentUser?.role);
-      return r === 'SuperAdmin' || r === 'Finance';
+      return r === 'SuperAdmin' || r === 'Finance' || r === 'ManagerOps';
     }
 
     function getManageableStaff() {
@@ -675,7 +691,7 @@
     const defaultMonth = TAHUN_OPTIONS.includes(nowInit.getFullYear()) ? nowInit.getMonth() : 11;
 
     let state = {
-      selectedRole: 'Karyawan',
+      selectedRole: 'Cashier',
       currentUser: null,
       activePage: 'beranda',
       empSearch: '',
@@ -696,7 +712,7 @@
       salesEditingId: null,
       draftServicePct: {}
     };
-
+    const initialDb=structuredClone(db), initialState=structuredClone(state);
     let savedShiftScrollLeft = null;
 
     // ==========================================
@@ -834,6 +850,7 @@
     async function callApi(payload) {
       const sentSession=portalSession;
       if(payload.action!=='login') payload={...payload,sessionToken:sentSession};
+      if(!sentSession && payload.action!=='login') throw Error('Silakan login kembali.');
       const res = await fetch(API_URL, {
         method: 'POST',
         redirect: 'follow',
@@ -844,10 +861,12 @@
       if (!rawText || !rawText.trim()) {
         throw new Error("Server mengembalikan respons kosong. Pastikan Web App di-deploy dengan akses 'Anyone'.");
       }
+      if (!res.ok) throw Error('Web App gagal merespons (HTTP '+res.status+').');
+      if(payload.action!=='login' && payload.action!=='logout' && sentSession!==portalSession) throw Error('Sesi telah berubah.');
       try {
         const data=JSON.parse(rawText);
         if(data.code==='SESSION_EXPIRED' && sentSession && sentSession===portalSession){
-          portalSession='';logout();showToast(data.message,true);
+          portalSession='';logout();
         }
         return data;
       } catch (e) {
@@ -857,7 +876,9 @@
 
     async function syncAllDataFromSheets() {
       const res = await callApi({ action: 'getAllData' });
-      if (res.status === 'ok') {
+      if (res.status !== 'ok' || !Array.isArray(res.users)) throw Error(res.message || 'Sinkronisasi gagal. Coba lagi.');
+      {
+        db.salesSummaryByMonth = res.salesSummaryByMonth || {};
         if (Array.isArray(res.invoices)) db.invoices = res.invoices;
         db.users = (res.users || []).map(u => ({
           ...u,
@@ -1000,13 +1021,17 @@
 
       const totalActual = rows.reduce((s, r) => s + Number(r.actual_sales || 0), 0);
       const totalTargetHarian = rows.reduce((s, r) => s + Number(r.target_harian || 0), 0);
-      const latestTargetBulanan = rows.length > 0 ? Math.max(...rows.map(r => Number(r.target_bulanan || 0))) : 250000000;
+      const latestTargetBulanan = rows.length > 0 ? Number(rows[rows.length-1].target_bulanan || 250000000) : 250000000;
       const totalCogs35 = rows.reduce((s, r) => s + Number(r.cogs_est_35 || Math.round(r.actual_sales * 0.35)), 0);
       const totalService25 = rows.reduce((s, r) => s + Number(r.service_total_2_5 || Math.round(r.actual_sales * 0.025)), 0);
       const totalServiceStore = rows.reduce((s, r) => s + Number(r.service_store_50 || Math.round((r.service_total_2_5 || 0) * 0.5)), 0);
       const totalServiceStaff = rows.reduce((s, r) => s + Number(r.service_staff_50 || 0), 0);
       const monthlyAchPct = latestTargetBulanan > 0 ? Number(((totalActual / latestTargetBulanan) * 100).toFixed(1)) : 0;
 
+      const all = outletFilter==='Semua Outlet' && db.salesSummaryByMonth?.[mKey];
+      if(all) return {mKey, rows, totalTargetHarian, totalActual:all.total_sales, latestTargetBulanan:all.target_bulanan,
+        monthlyAchPct:all.monthly_ach_pct,totalCogs35:all.cogs_est_35,totalService25:all.service_total_2_5,
+        totalServiceStore:all.service_store_50,totalServiceStaff:all.service_staff_50};
       return {
         mKey, rows, totalActual, totalTargetHarian, latestTargetBulanan,
         monthlyAchPct, totalCogs35, totalService25, totalServiceStore, totalServiceStaff
@@ -1078,15 +1103,16 @@
         hari_dibayar: hariDibayar,
         alasan: saved?.alasan || (hariDibayar < hariAcuan ? 'Prorata' : 'Periode penuh'),
         status: saved?.status || 'Draf',
-        metode_lembur: saved?.metode_lembur || 'flat',
-        tarif_lembur_flat: (saved?.tarif_lembur_flat !== undefined && saved?.tarif_lembur_flat !== '') ? Number(saved.tarif_lembur_flat) : 10000,
+        metode_lembur: saved?.metode_lembur || (isOffice ? 'depnaker' : 'flat'),
+        tarif_lembur_flat: (saved?.tarif_lembur_flat !== undefined && saved?.tarif_lembur_flat !== '') ? Number(saved.tarif_lembur_flat) : (isOffice ? 0 : 10000),
         jam_lembur: saved?.jam_lembur !== undefined && saved?.jam_lembur !== '' ? Number(saved.jam_lembur) : approvedHours,
         service_pct: servicePct,
         service_nominal: serviceNom,
         tunjangan: Number(saved?.tunjangan || 0),
         bonus: Number(saved?.bonus || 0),
         hari_alpa: Number(saved?.hari_alpa || 0),
-        jumlah_telat: Number(saved?.jumlah_telat || 0),
+        jumlah_telat: saved?.jumlah_telat != null && saved.jumlah_telat !== '' ? Math.max(0,Number(saved.jumlah_telat)) :
+          db.attendance.filter(a=>a.user_id===uid && mKey && a.tanggal.startsWith(mKey+'-') && a.status_hadir==='Terlambat').length,
         tarif_telat: (saved?.tarif_telat !== undefined && saved?.tarif_telat !== '') ? Number(saved.tarif_telat) : 25000,
         kasbon: Number(saved?.kasbon || 0),
         bpjs: Number(saved?.bpjs || 0)
@@ -1234,7 +1260,7 @@
     }
 
     // ==========================================
-    // AUTENTIKASI & NAVIGASI (4 ROLE)
+    // AUTENTIKASI & NAVIGASI
     // ==========================================
     function selectLoginRole(role) {
       state.selectedRole = role;
@@ -1284,6 +1310,7 @@
           showToast(res.message || 'Login gagal. Pastikan peran akses sesuai dengan akun Anda.', true);
         }
       } catch (err) {
+        if(portalSession) logout();
         showToast(err.message, true);
       } finally {
         btn.disabled = false;
@@ -1302,21 +1329,26 @@
 
       document.getElementById('user-avatar-badge').textContent = initials;
       document.getElementById('topbar-user-name').textContent = u.nama;
-      document.getElementById('topbar-user-role').textContent = u.role === 'Karyawan' && u.jabatan ? `${roleLabel} · ${u.jabatan}` : roleLabel;
+      document.getElementById('topbar-user-role').textContent = staffRole(u.role) && u.jabatan ? `${roleLabel} · ${u.jabatan}` : roleLabel;
       document.getElementById('mobile-header-subtitle').textContent = `${u.nama} · ${roleLabel}`;
       document.getElementById('topbar-title').textContent = roleCfg.defaultTitle;
 
       renderNavigation();
       renderActivePage();
 
-      if (normRoleKey(u.role) === 'Karyawan') checkGpsPositionLive();
+      if (staffRole(u.role)) checkGpsPositionLive();
     }
 
     function logout() {
       if(portalSession)callApi({action:'logout'}).catch(()=>{});
       portalSession='';
       invoiceState = structuredClone(invoiceDefaults);
-      db.invoices = [];
+      db = {...initialDb, settings:{...DEFAULT_GPS_SETTINGS}};
+      state = {...initialState,selectedRole:state.selectedRole,draftPayrollEdits:{},draftServicePct:{}};
+      closeEmployeeDrawer(); closeChangePasswordModal(); closeOvertimeModal(); closeLeaveModal(); closePayslipModal();
+      document.getElementById('emp-password').value='';
+      document.getElementById('new-password-input').value='';
+      document.getElementById('confirm-password-input').value='';
       if (clockInterval) clearInterval(clockInterval);
       document.getElementById('main-content').replaceChildren();
       state.currentUser = null;
@@ -1397,7 +1429,7 @@ function mountReverseEvents(main) {
  const writer=normRoleKey(state.currentUser.role)==='SuperAdmin'||String(state.currentUser.lokasi||'').trim().toLowerCase()==='marketing · pt ahbp';
  let current,rows=[],busy=false,dirty=false,canEdit=false;
  for(const [k,title] of Object.entries(fields)){
-  const l=document.createElement('label'),i=document.createElement('input');l.textContent=title;i.name=k;i.required=title.includes('*');i.type=k==='tanggal'?'date':k==='nominal'?'number':k==='no_hp'?'tel':'text';i.min=k==='jumlah_pax'?1:0;if(k==='waktu')i.placeholder='14.00–17.00';l.append(i);$('fields').append(l);
+  const l=document.createElement('label'),i=document.createElement('input');l.textContent=title;i.name=k;i.required=title.includes('*');i.type=k==='tanggal'?'date':k==='nominal'?'number':k==='no_hp'?'tel':'text';i.maxLength=1000;if(k==='jumlah_pax')i.placeholder='20, 20-30 atau Maksimal 30';if(k==='nominal'){i.min=0;i.max='999999999999999';i.step=1;}if(k==='tanggal'){i.min='2000-01-01';i.max='2099-12-31';}if(k==='waktu')i.placeholder='14.00–17.00';l.append(i);$('fields').append(l);
  }
  const modal=$('modal'), make=(tag,text,cls)=>{const el=document.createElement(tag);if(text!=null)el.textContent=text;if(cls)el.className=cls;return el};
  const paths={prev:'M15 5l-7 7 7 7',next:'M9 5l7 7-7 7',find:'M20 20l-5-5 M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0',tune:'M3 7h9m4 0h5M3 17h4m4 0h10M16 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M11 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0',close:'M5 5l14 14M5 19L19 5',pin:'M12 22S4 14 4 9a8 8 0 0 1 16 0c0 5-8 13-8 13M15 9a3 3 0 1 1-6 0 3 3 0 1 1 6 0',people:'M2 20v-2q0-5 7-5t7 5v2M13 6a4 4 0 1 1-8 0 4 4 0 1 1 8 0M17 3q6 3 0 7M18 14q4 1 4 6',lock:'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3'};
@@ -1498,7 +1530,7 @@ function mountReverseEvents(main) {
     selected=event.tanggal||current.tanggal;dirty=false;modal.close();$('search').value='';$('filter').value='day';$('layout').hidden=true;
    }
    const res=await callApi({action:'listWebEvents'});
-   if(res.status!=='ok'||!Array.isArray(res.reverseEvents))throw Error(res.message||'Periksa deployment Code.gs V5.');
+   if(res.status!=='ok'||!Array.isArray(res.reverseEvents))throw Error(res.message||'Periksa deployment Code.gs.');
    canEdit=writer&&res.canEditEvents===true;
    $('add').hidden=!canEdit;$('stats').hidden=canEdit;$('stats').replaceChildren(icon('lock'),'Hanya baca');
    $('filter').querySelector('[value="check"]').hidden=!canEdit;
@@ -1507,6 +1539,7 @@ function mountReverseEvents(main) {
    for(const v of [...new Set(rows.map(r=>r.venue).filter(Boolean))].sort())$('venue').add(new Option(v,v));
    selected=selected||upcoming()?.tanggal||today();$('layout').hidden=false;render();$('msg').textContent=notice;
   }catch(e){
+   if(!modal.open){canEdit=false;rows=[];$('layout').hidden=true;$('hero').hidden=true;}
    if(modal.open){$('error').textContent=e.message;$('msg').textContent=''}
    else{$('msg').textContent=notice+' '+e.message;$('retry').hidden=false;$('add').hidden=true;$('stats').textContent='Belum tersinkron'}
   }finally{busy=false;controls.forEach(el=>el.disabled=false)}
@@ -1678,7 +1711,7 @@ function mountReverseEvents(main) {
     async function submitSalesDailyForm(e) {
       e.preventDefault();
       if (!canInputSales()) {
-        showToast('Hanya Cashier, Leader Cashier & Super Admin yang dapat mengisi Sales.', true);
+        showToast('Hanya Cashier, Leader Cashier, Manager Ops, Finance & Super Admin yang dapat mengisi Sales.', true);
         return;
       }
       const btn = document.getElementById('sales-save-btn');
@@ -1692,7 +1725,7 @@ function mountReverseEvents(main) {
 
       const m = computeSalesMetrics(tb, th, act);
       const monthKey = tanggal.slice(0, 7);
-      const roleInfo = state.currentUser.role === 'Karyawan' ? (state.currentUser.jabatan || 'Karyawan') : getRoleDisplayLabel(state.currentUser.role);
+      const roleInfo = staffRole(state.currentUser.role) ? (state.currentUser.jabatan || 'Karyawan') : getRoleDisplayLabel(state.currentUser.role);
       const record = {
         id: state.salesEditingId || ('SLS-' + Date.now()),
         tanggal,
@@ -1923,8 +1956,7 @@ function mountReverseEvents(main) {
     function autoSplitServiceEqually(staffPoolTotal) {
       if (!canEditServicePct()) return;
       const staff = getManageableStaff().filter(u =>
-        u.status === 'Aktif' &&
-        (state.salesOutlet === 'Semua Outlet' || u.lokasi === state.salesOutlet)
+        u.status === 'Aktif'
       );
       if (staff.length === 0) return;
 
@@ -1945,8 +1977,7 @@ function mountReverseEvents(main) {
 
     function refreshServiceTotalPctIndicator(staffPoolTotal) {
       const staff = getManageableStaff().filter(u =>
-        u.status === 'Aktif' &&
-        (state.salesOutlet === 'Semua Outlet' || u.lokasi === state.salesOutlet)
+        u.status === 'Aktif'
       );
       const periodLabel = `${BULAN_NAMES[state.selectedMonth]} ${state.selectedYear}`;
       const mKey = getMonthKey(state.selectedYear, state.selectedMonth);
@@ -1971,14 +2002,13 @@ function mountReverseEvents(main) {
 
     async function saveServiceDistributionToPayroll(staffPoolTotal) {
       if (!canEditServicePct()) {
-        showToast('Hanya role Finance & Super Admin yang dapat menyimpan % Service Karyawan.', true);
+        showToast('Hanya role Manager Ops, Finance & Super Admin yang dapat menyimpan % Service Karyawan.', true);
         return;
       }
       const periodLabel = `${BULAN_NAMES[state.selectedMonth]} ${state.selectedYear}`;
       const mKey = getMonthKey(state.selectedYear, state.selectedMonth);
       const staff = getManageableStaff().filter(u =>
-        u.status === 'Aktif' &&
-        (state.salesOutlet === 'Semua Outlet' || u.lokasi === state.salesOutlet)
+        u.status === 'Aktif'
       );
 
       let totalPct = 0;
@@ -2045,11 +2075,13 @@ function mountReverseEvents(main) {
       const daysInMonth = new Date(year, month + 1, 0).getDate();
       const defaultDailyTarget = summary.latestTargetBulanan ? Math.round(summary.latestTargetBulanan / daysInMonth) : Math.round(250000000 / daysInMonth);
       const allowSalesEdit = canInputSales();
+      const staffPool = Number(db.salesSummaryByMonth?.[summary.mKey]?.service_staff_50 ??
+        computeSalesMetrics(0,0,getMonthSalesSummary(year,month).totalActual).service_staff_50);
+      if(state.servicePeriod!==summary.mKey){state.servicePeriod=summary.mKey;state.draftServicePct={};}
       const allowServiceEdit = canEditServicePct();
 
       const staffList = getManageableStaff().filter(u =>
-        u.status === 'Aktif' &&
-        (state.salesOutlet === 'Semua Outlet' || u.lokasi === state.salesOutlet)
+        u.status === 'Aktif'
       );
 
       let totalAllocatedPct = 0;
@@ -2059,7 +2091,7 @@ function mountReverseEvents(main) {
         const pct = state.draftServicePct[uid] !== undefined
           ? Number(state.draftServicePct[uid])
           : (saved ? saved.service_pct : 0);
-        const nom = Math.round(summary.totalServiceStaff * (pct / 100));
+        const nom = Math.round(staffPool * (pct / 100));
         totalAllocatedPct += pct;
         return { emp, uid, pct, nom };
       });
@@ -2084,7 +2116,7 @@ function mountReverseEvents(main) {
                 class="px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-base sm:text-sm font-bold text-slate-800">
                 ${TAHUN_OPTIONS.map(y => `<option value="${y}" ${year === y ? 'selected' : ''}>${y}</option>`).join('')}
               </select>
-              <select onchange="state.salesOutlet=this.value; state.draftServicePct={}; renderActivePage();"
+              <select onchange="state.salesOutlet=this.value; renderActivePage();"
                 class="px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-base sm:text-sm font-bold text-slate-800">
                 <option value="Reverse Café · Blok M" ${state.salesOutlet === 'Reverse Café · Blok M' ? 'selected' : ''}>Reverse Café · Blok M</option>
                 <option value="Marketing · PT AHBP" ${state.salesOutlet === 'Marketing · PT AHBP' ? 'selected' : ''}>Marketing · PT AHBP</option>
@@ -2143,7 +2175,7 @@ function mountReverseEvents(main) {
                   <div class="flex items-center justify-between gap-2 pb-3.5 border-b border-slate-100">
                     <div>
                       <h3 id="sales-form-title" class="font-extrabold text-base sm:text-lg text-slate-900">Input Actual Sales & Target Harian</h3>
-                      <p class="text-xs text-slate-500">Diisi oleh Cashier, Leader Cashier & Super Admin setiap tutup operasional.</p>
+                      <p class="text-xs text-slate-500">Diisi oleh Cashier, Leader Cashier, Manager Ops, Finance & Super Admin setiap tutup operasional.</p>
                     </div>
                     <button type="button" id="sales-cancel-edit-btn" onclick="resetSalesDailyForm()" class="hidden px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50">
                       Batal Edit
@@ -2227,7 +2259,7 @@ function mountReverseEvents(main) {
               ` : `
                 <div class="p-4 rounded-2xl bg-sky-50 border border-sky-200 text-xs text-sky-900 flex items-center gap-2.5">
                   <i data-lucide="info" class="w-4 h-4 text-sky-600 shrink-0"></i>
-                  <span>Input omzet harian dikelola oleh <b>Cashier, Leader Cashier & Super Admin</b>. Sebagai <b>Finance</b>, Anda dapat memeriksa rekap di bawah dan mengatur pembagian <b>% Service Karyawan</b> di panel kanan.</span>
+                  <span>Input omzet harian dikelola oleh <b>Cashier, Leader Cashier, Manager Ops, Finance & Super Admin</b>. Sebagai <b>Finance</b>, Anda dapat memeriksa rekap di bawah dan mengatur pembagian <b>% Service Karyawan</b> di panel kanan.</span>
                 </div>
               `}
 
@@ -2290,15 +2322,15 @@ function mountReverseEvents(main) {
               <div class="flex flex-wrap items-start justify-between gap-2 pb-4 border-b border-slate-100">
                 <div>
                   <h3 class="font-extrabold text-base sm:text-lg text-slate-900">Pembagian % Service Karyawan</h3>
-                  <p class="text-xs text-slate-500 mt-0.5">Pool Karyawan (50%): <b class="text-slate-900">${formatRupiah(summary.totalServiceStaff)}</b></p>
+                  <p class="text-xs text-slate-500 mt-0.5">Semua outlet · bagian karyawan (50%): <b class="text-slate-900">${formatRupiah(staffPool)}</b></p>
                 </div>
                 ${allowServiceEdit ? `
-                  <button type="button" onclick="autoSplitServiceEqually(${summary.totalServiceStaff})"
+                  <button type="button" onclick="autoSplitServiceEqually(${staffPool})"
                     class="px-3 py-1.5 rounded-xl border border-amberbrand-400 bg-amber-50 hover:bg-amber-100 text-amber-950 font-bold text-xs cursor-pointer">
-                    Bagi Rata %
+                    Bagi rata semua outlet
                   </button>
                 ` : `
-                  <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 text-[11px] font-bold">Diisi Finance</span>
+                  <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 text-[11px] font-bold">Diatur manajemen</span>
                 `}
               </div>
 
@@ -2306,13 +2338,13 @@ function mountReverseEvents(main) {
                 <span id="svc-total-pct-badge" class="px-3 py-1 rounded-full text-xs font-extrabold ${
                   roundedTotalPct !== 100 ? 'bg-rose-100 text-rose-800 border border-rose-200' : 'bg-emerald-100 text-emerald-800 border border-emerald-200'
                 }">
-                  Total Alokasi: ${roundedTotalPct}% (${formatRupiah(Math.round(summary.totalServiceStaff * (roundedTotalPct / 100)))})
+                  Total Alokasi: ${roundedTotalPct}% (${formatRupiah(Math.round(staffPool * (roundedTotalPct / 100)))})
                 </span>
                 <span class="text-[11px] text-slate-400">Wajib 100%</span>
               </div>
 
               <div class="mt-4 space-y-2.5 max-h-[460px] overflow-y-auto pr-1">
-                ${staffAllocRows.length === 0 ? `<div class="text-xs text-slate-400 py-6 text-center">Tidak ada karyawan aktif di outlet ini.</div>` : staffAllocRows.map(item => `
+                ${staffAllocRows.length === 0 ? `<div class="text-xs text-slate-400 py-6 text-center">Tidak ada karyawan aktif.</div>` : staffAllocRows.map(item => `
                   <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/70 flex items-center justify-between gap-3">
                     <div class="min-w-0">
                       <div class="text-xs font-bold text-slate-900 truncate">${item.emp.nama}</div>
@@ -2320,9 +2352,9 @@ function mountReverseEvents(main) {
                     </div>
                     <div class="flex items-center gap-2 shrink-0">
                       <div class="relative w-20">
-                        <input type="number" step="0.1" min="0" max="100" id="svc-pct-${item.uid}" value="${item.pct}"
+                        <input type="number" step="0.01" min="0" max="100" id="svc-pct-${item.uid}" value="${item.pct}"
                           ${allowServiceEdit ? '' : 'disabled'}
-                          oninput="updateServicePctDraft('${item.uid}', this.value, ${summary.totalServiceStaff})"
+                          oninput="updateServicePctDraft('${item.uid}', this.value, ${staffPool})"
                           class="w-full pl-2.5 pr-6 py-1.5 rounded-lg border border-slate-200 ${allowServiceEdit ? 'bg-white' : 'bg-slate-100 text-slate-500'} text-xs font-extrabold text-right" />
                         <span class="absolute right-2 top-1/2 -translate-y-1/2 text-[11px] font-bold text-slate-400">%</span>
                       </div>
@@ -2335,13 +2367,13 @@ function mountReverseEvents(main) {
               </div>
 
               ${allowServiceEdit ? `
-                <button type="button" id="btn-save-service-dist" onclick="saveServiceDistributionToPayroll(${summary.totalServiceStaff})"
+                <button type="button" id="btn-save-service-dist" onclick="saveServiceDistributionToPayroll(${staffPool})"
                   class="mt-4 w-full py-3.5 px-4 rounded-xl bg-navy-900 hover:bg-navy-800 text-amberbrand-400 font-bold text-xs sm:text-sm shadow-sm transition cursor-pointer">
                   Kunci & Kirim ke Slip Gaji
                 </button>
               ` : `
                 <div class="mt-4 p-3 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-500 text-center">
-                  Persentase pembagian per karyawan diisi oleh <b>Finance / Super Admin</b> dan otomatis muncul di Slip Gaji karyawan.
+                  Persentase pembagian per karyawan diisi oleh <b>Manager Ops / Finance / Super Admin</b> dan otomatis muncul di Slip Gaji karyawan.
                 </div>
               `}
             </div>
@@ -3303,7 +3335,7 @@ function mountReverseEvents(main) {
         document.getElementById('delete-emp-box').classList.add('hidden');
         document.getElementById('emp-id').value = 'AHBP-' + nextNum;
         document.getElementById('emp-id').readOnly = false;
-        document.getElementById('emp-role').value = 'Karyawan';
+        document.getElementById('emp-role').value = 'Cashier';
         document.getElementById('emp-nama').value = '';
         document.getElementById('emp-email').value = '';
         document.getElementById('emp-password').value = '123456';
@@ -3549,6 +3581,8 @@ function mountReverseEvents(main) {
       if (!user) return;
       const key = `${periodLabel}__${uid}`;
       const current = Object.assign({}, getEmployeePayrollForPeriod(user, periodLabel));
+      if(field==='jumlah_telat' && state.currentUser?.role!=='SuperAdmin') return;
+      if(['jumlah_telat','hari_alpa','tarif_telat'].includes(field)) value=Math.max(0,Math.floor(Number(value)||0));
       current[field] = isNumber ? Number(value || 0) : value;
       current.status = 'Draf';
       const updated = recalcPayrollObject(current);
@@ -3786,8 +3820,8 @@ function mountReverseEvents(main) {
                       class="w-full px-3 py-2 rounded-xl border border-emerald-200 bg-emerald-50/40 font-extrabold text-emerald-800" />
                   </div>
                   <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">Jam Lembur</label>
-                    <input type="number" step="0.5" value="${pDetail.jam_lembur}" oninput="updatePayrollLivePreview('${selectedEmp.id}', '${periodLabel}', 'jam_lembur', this.value)"
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Jam lembur disetujui</label>
+                    <input type="number" readonly title="Ubah melalui menu lembur" value="${pDetail.jam_lembur}"
                       class="w-full px-3 py-2 rounded-xl border border-slate-200 font-bold" />
                   </div>
                 </div>
@@ -3805,6 +3839,15 @@ function mountReverseEvents(main) {
                   </div>
                 </div>
 
+                <div class="grid grid-cols-2 gap-3">
+                  ${[['jumlah_telat','Jumlah terlambat'],['tarif_telat','Tarif per keterlambatan (Rp)'],['hari_alpa','Hari alpa']].map(([key,label])=>`
+                    <label class="text-xs font-bold text-rose-700">${label}
+                      <input type="number" min="0" step="1" value="${pDetail[key]}" ${key==='jumlah_telat' && state.currentUser.role!=='SuperAdmin'?'readonly aria-readonly="true"':''}
+                        oninput="updatePayrollLivePreview('${selectedEmp.id}', '${periodLabel}', '${key}', this.value)"
+                        onchange="this.value=Math.max(0,Math.floor(Number(this.value)||0))"
+                        class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 font-bold read-only:bg-slate-100" />
+                    </label>`).join('')}
+                </div>
                 <div class="grid grid-cols-2 gap-3">
                   <div>
                     <label class="block text-xs font-bold text-rose-700 mb-1">Kasbon (Rp)</label>
@@ -4310,6 +4353,9 @@ function mountReverseEvents(main) {
   </script>
 </body>
 </html>
+
+
+
 
 
 
