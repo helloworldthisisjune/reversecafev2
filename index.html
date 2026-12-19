@@ -565,7 +565,7 @@
         defaultPage: 'data-karyawan',
         defaultTitle: 'Data Karyawan & Live Monitoring',
         menus: [
-          INVOICE_MENU, EVENT_MENU, MT_MENU,
+          INVOICE_MENU, EVENT_MENU,
           { id: 'data-karyawan', label: 'Data Karyawan', shortLabel: 'Karyawan', icon: 'users' },
           { id: 'target-sales', label: 'Sales & Target', shortLabel: 'Sales', icon: 'trending-up' },
           { id: 'rekap-absensi', label: 'Rekap & Payroll', shortLabel: 'Payroll', icon: 'wallet', showOtBadge: true },
@@ -603,14 +603,15 @@
     function getRoleConfig(userOrRole) {
       const userObj = (userOrRole && typeof userOrRole === 'object') ? userOrRole : null;
       const roleKey = normRoleKey(userObj ? userObj.role : userOrRole);
-      const base = ROLE_PERMISSIONS[roleKey] || ROLE_PERMISSIONS['Karyawan'];
+      const config = ROLE_PERMISSIONS[roleKey] || ROLE_PERMISSIONS['Karyawan'];
+      const base = {...config,menus:[...config.menus, MT_MENU]};
 
       const cafe=userObj && String(userObj.lokasi||'').trim().toLowerCase()==='reverse café · blok m';
-      if(cafe && roleKey==='ManagerOps')return {...base,menus:[...base.menus,EVENT_MENU,MT_MENU]};
+      if(cafe && roleKey==='ManagerOps')return {...base,menus:[...base.menus,EVENT_MENU]};
       if (roleKey !== 'Karyawan' || !userObj) return base;
 
       const menus = [...base.menus];
-      if(cafe)menus.push(EVENT_MENU,MT_MENU);
+      if(cafe)menus.push(EVENT_MENU);
       if (isCashierOrLeader(userObj)) {
         menus.splice(1, 0, { id: 'target-sales', label: 'Sales & Target', shortLabel: 'Sales', icon: 'trending-up' });
       }
