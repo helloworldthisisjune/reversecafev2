@@ -556,6 +556,7 @@
       return j.includes('cashier') || j.includes('kasir');
     }
 
+    const MT_MENU={id:'maintenance',label:'Maintenance',shortLabel:'Servis',icon:'wrench'};
     const EVENT_MENU = {id:'reverse-events',label:'Event Reverse',shortLabel:'Event',icon:'calendar-days'};
     const INVOICE_MENU = { id: 'invoice-gen', label: 'Invoice', shortLabel: 'Invoice', icon: 'file-text' };
 
@@ -602,7 +603,8 @@
     function getRoleConfig(userOrRole) {
       const userObj = (userOrRole && typeof userOrRole === 'object') ? userOrRole : null;
       const roleKey = normRoleKey(userObj ? userObj.role : userOrRole);
-      const base = ROLE_PERMISSIONS[roleKey] || ROLE_PERMISSIONS['Karyawan'];
+      const config = ROLE_PERMISSIONS[roleKey] || ROLE_PERMISSIONS['Karyawan'];
+      const base = {...config,menus:[...config.menus, MT_MENU]};
 
       const cafe=userObj && String(userObj.lokasi||'').trim().toLowerCase()==='reverse café · blok m';
       if(cafe && roleKey==='ManagerOps')return {...base,menus:[...base.menus,EVENT_MENU]};
@@ -1526,6 +1528,7 @@ function mountReverseEvents(main) {
       if (!allowedIds.includes(state.activePage)) state.activePage = roleCfg.defaultPage;
 
       switch (state.activePage) {
+        case 'maintenance': mountMaintenance(main,state.currentUser,callApi); break;
         case 'reverse-events': mountReverseEvents(main); break;
         case 'invoice-gen':
           main.innerHTML = renderInvoiceGeneratorPage();
@@ -4308,6 +4311,7 @@ function mountReverseEvents(main) {
 
     lucide.createIcons();
   </script>
+<script src="./maintenance.js"></script>
 </body>
 </html>
 
