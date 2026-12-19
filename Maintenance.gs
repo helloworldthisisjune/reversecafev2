@@ -5,10 +5,21 @@ function mtNext_(day,n){
   const last=new Date(Date.UTC(y,m+n,0)).getUTCDate();
   return new Date(Date.UTC(y,m-1+n,Math.min(last,d))).toISOString().slice(0,10);
 }
-function mtChoices_(r,role){
-  const admin=role==='SuperAdmin', manager=admin||role==='ManagerOps';
-  if(!r)return ['Manajemen','Owner','Catatan','Selesai',...(manager?['Terjadwal']:[])];
-  if(!manager || (r.status==='Owner'&&!admin))return [];
+// Use the employee record from sessionUser_, never fields supplied in a change.
+function mtAccess_(actor){
+  const role=normalizeRoleCanonical(actor.role);
+  if(role==='SuperAdmin')return 'owner';
+  if(['ManagerOps','Finance'].includes(role))return 'editor';
+  const title=String(actor.jabatan||'').trim().toLowerCase().replace(/[\s_-]+/g,' ');
+  const leader=/^(?:team |shift )?leader(?: |$)/.test(title) ||
+    /^(?:bar|barista|cashier|kasir|kitchen|service|floor|foh|boh) leader$/.test(title);
+  return leader||['marketing manager','manager marketing'].includes(title)?'editor':'viewer';
+}
+function mtChoices_(r,access){
+  const admin=access==='owner';
+  if(!admin && access!=='editor')return [];
+  if(!r)return ['Manajemen','Owner','Catatan','Selesai','Terjadwal'];
+  if(r.status==='Owner'&&!admin)return [];
   if(r.status==='Terjadwal')return ['Servis selesai','Ubah jadwal','Hentikan'];
   if(r.status==='Hentikan')return [];
   if(['Catatan','Selesai','Ditolak'].includes(r.status))return ['Manajemen','Owner'];
@@ -20,7 +31,7 @@ function mtChange_(rows,p,user,uid){
   function check(ok,msg){if(!ok)throw Error(msg)}
   check(!p.id||old&&old.version===p.version,'Data berubah. Muat ulang terlebih dahulu.');
   const action=p.step;
-  check(mtChoices_(old,user.role).includes(action),'Tindakan tidak diizinkan.');
+  check(mtChoices_(old,mtAccess_(user)).includes(action),'Tindakan tidak diizinkan.');
   function field(k,n){
     const v=String(p[k]||'').trim();
     check(v && v.length<=n,'Lengkapi semua kolom wajib sesuai batas karakter.');
@@ -52,25 +63,27 @@ function mtChange_(rows,p,user,uid){
   return {...r,action,done,cost,note:field('note',800),by:String(user.nama||user.id),now};
 }
 function maintenance_(payload,actor){
-  const role=normalizeRoleCanonical(actor.role);
-  if(role!=='SuperAdmin'&&(!['ManagerOps','Karyawan'].includes(role)||String(actor.lokasi||'').trim().toLowerCase()!=='reverse café · blok m'))
-    return {status:'error',message:'Akses ditolak.'};
+  if(!actor||!actor.id)return {status:'error',message:'Silakan login kembali.'};
+  const access=mtAccess_(actor);
+  if(payload.change && access==='viewer')return {status:'error',message:'Akun ini hanya dapat melihat maintenance.'};
   const lock=LockService.getScriptLock();
   lock.waitLock(12000);
   try{
     const ss=getSS(), name='Maintenance_Reverse';
-    const sh=ss.getSheetByName(name)||ss.insertSheet(name);
+    let sh=ss.getSheetByName(name);
+    if(!payload.change && (!sh||!sh.getLastRow()))return {status:'ok',access,rows:[]};
+    if(!sh)sh=ss.insertSheet(name);
     if(!sh.getLastRow())sh.appendRow(['ID','Waktu WIB','Judul','Aksi','PIC','Target','Biaya Rp','Log JSON']);
     if(sh.getRange('H1').getValue()!=='Log JSON')throw Error('Periksa struktur sheet Maintenance_Reverse.');
     const rows=sh.getLastRow()>1?sh.getRange(2,8,sh.getLastRow()-1,1).getValues().map(a=>JSON.parse(a[0])).reverse():[];
     if(payload.change){
-      const r=mtChange_(rows,payload.change,{...actor,role},Utilities.getUuid());
+      const r=mtChange_(rows,payload.change,actor,Utilities.getUuid());
       const safe=v=>/^[=+@-]/.test(v)?"'"+v:v;
       sh.appendRow([r.id,r.now,safe(r.title),r.action,safe(r.pic),r.due,r.cost,JSON.stringify(r)]);
       rows.unshift(r);
     }
     SpreadsheetApp.flush();
-    return {status:'ok',rows};
+    return {status:'ok',access,rows};
   }catch(e){return {status:'error',message:e.message}}
   finally{lock.releaseLock()}
 }
