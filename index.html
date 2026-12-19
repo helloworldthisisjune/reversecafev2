@@ -556,6 +556,7 @@
       return j.includes('cashier') || j.includes('kasir');
     }
 
+    const MT_MENU={id:'maintenance',label:'Maintenance',shortLabel:'Servis',icon:'wrench'};
     const EVENT_MENU = {id:'reverse-events',label:'Event Reverse',shortLabel:'Event',icon:'calendar-days'};
     const INVOICE_MENU = { id: 'invoice-gen', label: 'Invoice', shortLabel: 'Invoice', icon: 'file-text' };
 
@@ -564,7 +565,7 @@
         defaultPage: 'data-karyawan',
         defaultTitle: 'Data Karyawan & Live Monitoring',
         menus: [
-          INVOICE_MENU, EVENT_MENU,
+          INVOICE_MENU, EVENT_MENU, MT_MENU,
           { id: 'data-karyawan', label: 'Data Karyawan', shortLabel: 'Karyawan', icon: 'users' },
           { id: 'target-sales', label: 'Sales & Target', shortLabel: 'Sales', icon: 'trending-up' },
           { id: 'rekap-absensi', label: 'Rekap & Payroll', shortLabel: 'Payroll', icon: 'wallet', showOtBadge: true },
@@ -605,11 +606,11 @@
       const base = ROLE_PERMISSIONS[roleKey] || ROLE_PERMISSIONS['Karyawan'];
 
       const cafe=userObj && String(userObj.lokasi||'').trim().toLowerCase()==='reverse café · blok m';
-      if(cafe && roleKey==='ManagerOps')return {...base,menus:[...base.menus,EVENT_MENU]};
+      if(cafe && roleKey==='ManagerOps')return {...base,menus:[...base.menus,EVENT_MENU,MT_MENU]};
       if (roleKey !== 'Karyawan' || !userObj) return base;
 
       const menus = [...base.menus];
-      if(cafe)menus.push(EVENT_MENU);
+      if(cafe)menus.push(EVENT_MENU,MT_MENU);
       if (isCashierOrLeader(userObj)) {
         menus.splice(1, 0, { id: 'target-sales', label: 'Sales & Target', shortLabel: 'Sales', icon: 'trending-up' });
       }
@@ -1526,6 +1527,7 @@ function mountReverseEvents(main) {
       if (!allowedIds.includes(state.activePage)) state.activePage = roleCfg.defaultPage;
 
       switch (state.activePage) {
+        case 'maintenance': mountMaintenance(main,state.currentUser,callApi); break;
         case 'reverse-events': mountReverseEvents(main); break;
         case 'invoice-gen':
           main.innerHTML = renderInvoiceGeneratorPage();
@@ -4308,6 +4310,7 @@ function mountReverseEvents(main) {
 
     lucide.createIcons();
   </script>
+<script src="./maintenance.js"></script>
 </body>
 </html>
 
