@@ -1,7 +1,8 @@
-function mtChoices_(r,role){
-  const admin=role==='SuperAdmin', manager=admin||role==='ManagerOps';
-  if(!r)return ['Manajemen','Owner','Catatan','Selesai',...(manager?['Terjadwal']:[])];
-  if(!manager || (r.status==='Owner'&&!admin))return [];
+function mtChoices_(r,access){
+  const admin=access==='owner';
+  if(!admin && access!=='editor')return [];
+  if(!r)return ['Manajemen','Owner','Catatan','Selesai','Terjadwal'];
+  if(r.status==='Owner'&&!admin)return [];
   if(r.status==='Terjadwal')return ['Servis selesai','Ubah jadwal','Hentikan'];
   if(r.status==='Hentikan')return [];
   if(['Catatan','Selesai','Ditolak'].includes(r.status))return ['Manajemen','Owner'];
@@ -14,7 +15,7 @@ function mountMaintenance(main,user,api){
   const today=()=>new Date(Date.now()+25200000).toISOString().slice(0,10);
   const fmt=d=>d?new Date(d+'T00:00Z').toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}):'—';
   const label=s=>({Owner:'Menunggu owner',Manajemen:'Menunggu manajemen',Hentikan:'Dihentikan'}[s]||s);
-  const manager=['SuperAdmin','ManagerOps'].includes(user.role);
+  let access='viewer';
   let rows=[],tab=0;
   root.innerHTML=`
   <style>
@@ -38,7 +39,7 @@ function mountMaintenance(main,user,api){
   @media(max-width:670px){header{padding:16px}nav{grid-template-columns:1fr 1fr;margin:12px 0}nav button{font-size:12px;padding:10px}nav b{font-size:21px}.row{grid-template-columns:1fr 1fr;font-size:13px;padding:13px}.row strong{grid-column:1/-1}.row em{display:none}button{padding:10px;font-size:13px}#q{flex-basis:100%}label>*{font-size:16px}}
   </style>
   <header><div><small>REVERSE CAFÉ　/　BLOK M</small><h2>Maintenance</h2><div id="hint"></div></div>
-  <div class="flex">${manager?'<button id="plan">＋ Jadwal servis</button>':''}<button class="gold" id="add">＋ Lapor masalah</button></div></header>
+  <div class="flex"><strong id="mode">Hanya lihat</strong><button hidden id="plan">＋ Jadwal servis</button><button hidden class="gold" id="add">＋ Lapor masalah</button></div></header>
   <div role="status" id="msg">Memuat data…</div><nav></nav>
   <div class="flex"><input type="search" id="q" placeholder="Cari masalah, area, PIC…" aria-label="Cari">
   <select id="filter" aria-label="Filter"><option value="">Semua status</option>${['Owner','Manajemen','Diproses','Terjadwal','Catatan','Ditolak','Selesai','Mendesak'].map(s=>`<option value="${s}">${label(s)}</option>`).join('')}</select><button id="reload">Muat ulang</button></div>
@@ -61,12 +62,16 @@ function mountMaintenance(main,user,api){
   async function sync(change){
     const res=await api({action:'maintenance',change});
     if(res.status!=='ok'||!Array.isArray(res.rows))throw Error(res.message||'Modul belum aktif di server.');
+    access=res.access;
+    const writable=mtChoices_(null,access).length>0;
+    $('mode').hidden=writable;
+    $('add').hidden=$('plan').hidden=!writable;
     rows=res.rows;
     if(change){tab=rows[0].due?(rows[0].months?2:0):3;$('q').value=$('filter').value=''}
     render();$('msg').textContent=change?'Tersimpan.':'';
   }
   function edit(r,plan=false){
-    const choices=mtChoices_(r,user.role).filter(s=>r||plan===(s==='Terjadwal'));
+    const choices=mtChoices_(r,access).filter(s=>r||plan===(s==='Terjadwal'));
     const input=(key,title,v='',attrs='')=>`<label>${title}<input required name="${key}" value="${esc(v)}" ${attrs}></label>`;
     box.innerHTML=`<div class="flex"><h3 style="flex:1">${r?esc(r.title):plan?'Jadwal servis':'Lapor masalah'}</h3><button id="close">Tutup</button></div>
     ${r?`<p>${esc(r.area)} · ${label(r.status)} · ${esc(r.pic)}</p>
@@ -94,7 +99,7 @@ function mountMaintenance(main,user,api){
     }
   }
   $('q').oninput=render;$('filter').onchange=render;
-  $('add').onclick=()=>edit();if(manager)$('plan').onclick=()=>edit(null,true);
+  $('add').onclick=()=>edit();$('plan').onclick=()=>edit(null,true);
   $('reload').onclick=async()=>{
     const buttons=[$('reload'),$('add'),$('plan')].filter(Boolean);
     buttons.forEach(b=>b.disabled=true);$('list').innerHTML='';$('msg').textContent='Memuat data…';
