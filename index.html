@@ -3692,6 +3692,61 @@ function mountReverseEvents(main) {
       </section>`;
     }
     
+    function renderPayrollDetails(staff, period) {
+      const esc = v => String(v ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+      const rows = staff.map(emp => getEmployeePayrollForPeriod(emp, period));
+      const cols = [
+        ['take_home_pay','Take Home Pay','font-extrabold text-navy-900 bg-amber-50'],
+        ['hasil_prorata','Gaji prorata','font-bold', p => p.hari_dibayar + '/' + p.hari_acuan + ' hari'],
+        ['total_lembur','Lembur','text-emerald-700', p => p.jam_lembur + ' jam'],
+        ['service_nominal','Service','text-emerald-700', p => (p.service_pct || 0) + '%'],
+        ['tunjangan','Tunjangan','text-emerald-700'],
+        ['bonus','Bonus','text-emerald-700'],
+        ['total_pendapatan','Bruto','font-bold bg-slate-50'],
+        ['total_potongan','Total potongan','font-bold text-rose-700 bg-rose-50'],
+        ['pot_alpa','Alpa','text-rose-700', p => p.hari_alpa + ' hari'],
+        ['pot_telat','Terlambat','text-rose-700', p => p.jumlah_telat + ' kali'],
+        ['kasbon','Kasbon','text-rose-700'],
+        ['bpjs','BPJS','text-rose-700'],
+        ['gaji_pokok','Gaji pokok','']
+      ];
+      const cell = 'px-3 py-3 text-right whitespace-nowrap';
+      const pin = 'sticky left-0 text-left px-4 py-3 border-r border-slate-200';
+      const money = n => Number.isFinite(n) ? formatRupiah(n) : 'Periksa data';
+      return `<section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden min-w-0">
+        <div class="p-5">
+          <h3 class="font-extrabold text-slate-900">Rincian Payroll per Karyawan · ${esc(period)}</h3>
+          <p class="text-xs text-slate-500 mt-1">${rows.length} karyawan aktif · ${esc(state.recapLocation)} · Termasuk draf</p>
+        </div>
+        ${rows.length ? `<div tabindex="0" role="region" aria-label="Tabel payroll, geser untuk melihat semua kolom" class="overflow-auto" style="max-height:65vh">
+          <table class="w-full text-xs sm:text-sm tabular-nums border-separate border-spacing-0">
+            <thead class="sticky top-0 z-10 bg-slate-100 text-slate-600"><tr>
+              <th scope="col" class="${pin} bg-slate-100">Karyawan</th>
+              ${cols.map(([,label]) => `<th scope="col" class="${cell}">${label}</th>`).join('')}
+            </tr></thead>
+            <tbody>${rows.map((p,i) => {
+              const emp = staff[i];
+              return `<tr class="hover:bg-slate-50">
+                <th scope="row" class="${pin} bg-white border-b" style="min-width:145px;max-width:210px;overflow-wrap:anywhere">
+                  ${esc(emp.nama)}
+                  <div class="font-normal text-xs text-slate-500">${esc(emp.id)} · ${esc(emp.lokasi)}</div>
+                  <span class="text-xs ${p.status==='Disetujui'?'text-emerald-700':'text-amber-700'}">${esc(p.status)}</span>
+                </th>
+                ${cols.map(([key,,tone,note]) => `<td class="${cell} border-b border-slate-100 ${tone}">${money(Number(p[key]))}
+                  ${note ? `<div class="text-xs font-normal text-slate-500">${esc(note(p))}</div>` : ''}
+                </td>`).join('')}
+              </tr>`;
+            }).join('')}</tbody>
+            <tfoot class="sticky bottom-0 bg-navy-900 text-white font-bold"><tr>
+              <th scope="row" class="${pin} bg-navy-900">Total (${rows.length})</th>
+              ${cols.map(([key]) => `<td class="${cell} ${key==='take_home_pay'?'text-amberbrand-400':''}">${money(rows.reduce((sum,p)=>sum+Number(p[key]),0))}</td>`).join('')}
+            </tr></tfoot>
+          </table></div>
+          <p class="px-5 py-3 text-xs text-slate-500">Geser tabel ke kanan untuk melihat rincian potongan dan gaji pokok.</p>` :
+          '<p class="px-5 pb-5 text-sm text-slate-500">Tidak ada karyawan aktif di lokasi ini.</p>'}
+      </section>`;
+    }
+
     function renderAdminRekapAbsensi() {
       const periodLabel = `${BULAN_NAMES[state.selectedMonth]} ${state.selectedYear}`;
       const staff = payrollRecapStaff();
@@ -3736,8 +3791,12 @@ function mountReverseEvents(main) {
             <button onclick="state.recapTab='payroll'; renderActivePage();" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold cursor-pointer ${state.recapTab==='payroll' ? 'bg-navy-900 text-amberbrand-400' : 'bg-white border border-slate-200 text-slate-700'}">
 3. Prorata, Service & Slip Gaji
             </button>
+            <button onclick="state.recapTab='rincian'; renderActivePage();" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold cursor-pointer ${state.recapTab==='rincian' ? 'bg-navy-900 text-amberbrand-400' : 'bg-white border border-slate-200 text-slate-700'}">
+              4. Rincian Payroll per Karyawan
+            </button>
           </div>
 
+          ${state.recapTab === 'rincian' ? renderPayrollDetails(staff, periodLabel) : ''}
           ${state.recapTab === 'kehadiran' ? `
             <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm overflow-x-auto">
               <table class="w-full text-left border-collapse text-xs sm:text-sm min-w-[650px]">
