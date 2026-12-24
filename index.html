@@ -3601,6 +3601,15 @@ function mountReverseEvents(main) {
       if (elPot) elPot.textContent = `- ${formatRupiah(updated.total_potongan)}`;
       if (elThp) elThp.textContent = formatRupiah(updated.take_home_pay);
       if (rowThp) rowThp.textContent = formatRupiah(updated.take_home_pay);
+      const summary = document.getElementById('payroll-summary');
+      if (summary) {
+        summary.innerHTML = renderPayrollSummaryHtml(payrollRecapStaff().map(emp => getEmployeePayrollForPeriod(emp, periodLabel)));
+        const badge = rowThp?.nextElementSibling?.querySelector('span');
+        if (badge) {
+          badge.textContent = updated.status;
+          badge.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800';
+        }
+      }
     }
 
     async function saveAdminPayrollItem(userId, periodLabel, autoApprove = false) {
@@ -3641,12 +3650,51 @@ function mountReverseEvents(main) {
       }
     }
 
-    function renderAdminRekapAbsensi() {
-      const periodLabel = `${BULAN_NAMES[state.selectedMonth]} ${state.selectedYear}`;
-      const staff = getManageableStaff().filter(u =>
+    function payrollRecapStaff() {
+      return getManageableStaff().filter(u =>
         u.status === 'Aktif' &&
         (state.recapLocation === 'Semua Lokasi' || u.lokasi === state.recapLocation)
       );
+    }
+
+    function renderPayrollSummaryHtml(payrollRows = []) {
+      const kosong = v => v == null || String(v).trim() === '';
+      const angka = v => kosong(v) ? 0 : Number(v);
+      const rp = v => Number.isFinite(v)
+        ? 'Rp ' + Math.round(v).toLocaleString('id-ID')
+        : 'Periksa data';
+      let thp = 0, prorata = 0, lembur = 0, service = 0, ekstra = 0, potongan = 0;
+      let disetujui = 0, draf = 0;
+      for (const r of payrollRows) {
+        thp += kosong(r.take_home_pay) ? NaN : angka(r.take_home_pay);
+        prorata += angka(r.hasil_prorata);
+        lembur += angka(r.total_lembur);
+        service += angka(r.service_nominal);
+        ekstra += angka(r.tunjangan) + angka(r.bonus);
+        potongan += angka(r.total_potongan);
+        const status = String(r.status ?? '').trim().toLowerCase();
+        if (status === 'disetujui') disetujui++;
+        if (status === 'draf' || status === 'draft') draf++;
+      }
+      const lain = payrollRows.length - disetujui - draf;
+      function kartu(judul, nilai, detail, warna, utama = false) {
+        return `<div style="padding:16px;border:1px solid #e2e8f0;border-radius:16px;background:${utama ? '#12233f' : '#fff'};color:${utama ? '#e2e8f0' : '#475569'};font-size:13px;overflow-wrap:anywhere">
+          <div>${judul}</div>
+          <strong style="display:block;margin:6px 0;color:${warna};font-size:20px">${nilai}</strong>
+          <small style="font-size:12px">${detail}</small>
+        </div>`;
+      }
+      return `<section aria-label="Ringkasan payroll" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
+        ${kartu('Total Take Home Pay', rp(thp), disetujui + ' Disetujui · ' + draf + ' Draf' + (lain ? ' · ' + lain + ' Lainnya' : ''), '#fbbf24', true)}
+        ${kartu('Total Gaji Prorata', rp(prorata), payrollRows.length + ' karyawan aktif', '#1e293b')}
+        ${kartu('Tambahan &amp; Service', rp(lembur + service + ekstra), 'Lembur ' + rp(lembur) + ' · Service ' + rp(service) + ' · Tunjangan dan bonus ' + rp(ekstra), '#047857')}
+        ${kartu('Total Potongan', (potongan > 0 ? '− ' : '') + rp(potongan), 'Alpa, telat, kasbon &amp; BPJS', '#be123c')}
+      </section>`;
+    }
+    
+    function renderAdminRekapAbsensi() {
+      const periodLabel = `${BULAN_NAMES[state.selectedMonth]} ${state.selectedYear}`;
+      const staff = payrollRecapStaff();
 
       if (!staff.some(s => normId(s.id) === normId(state.selectedProrataUserId)) && staff.length > 0) {
         state.selectedProrataUserId = staff[0].id;
@@ -3750,6 +3798,7 @@ function mountReverseEvents(main) {
           ` : ''}
 
           ${state.recapTab === 'payroll' && selectedEmp && pDetail ? `
+            <div id="payroll-summary">${renderPayrollSummaryHtml(staff.map(emp => getEmployeePayrollForPeriod(emp, periodLabel)))}</div>
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
               <!-- TABEL RINGKASAN PAYROLL SEMUA KARYAWAN -->
               <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm overflow-x-auto">
