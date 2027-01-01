@@ -960,7 +960,7 @@
             gpsLockEnabled: Boolean(res.gpsConfig.enabled)
           };
         }
-        state.draftPayrollEdits = {};
+        // Keep unsaved payroll fields across synchronization.
         state.draftServicePct = {};
 
         if (state.currentUser) {
@@ -1050,6 +1050,11 @@
     // ==========================================
     // KALKULATOR PAYROLL, LEMBUR & SERVICE CHARGE
     // ==========================================
+    function payrollAllowance(row){
+      const raw=[row?.tunjangan,row?.tunjangan_operasional,row?.Tunjangan].find(v=>v!=null && String(v).trim()!=='') ?? 0;
+      if(typeof raw==='number') return raw;
+      return Number(String(raw).replace(/^\s*Rp\.?/i,'').replace(/\s/g,'').replace(/\.(?=\d{3}(?:\.|,|$))/g,'').replace(',','.'));
+    }
     function recalcPayrollObject(d) {
       const gp = Number(d.gaji_pokok || 0);
       const acuan = Math.max(1, Number(d.hari_acuan || 1));
@@ -1058,7 +1063,7 @@
       d.tarif_per_jam = d.metode_lembur === 'depnaker' ? Math.round(gp / 173) : Number(d.tarif_lembur_flat || 0);
       d.total_lembur = Math.round(d.tarif_per_jam * Number(d.jam_lembur || 0));
       d.service_nominal = Math.round(Number(d.service_nominal || 0));
-      d.total_pendapatan = d.hasil_prorata + d.total_lembur + d.service_nominal + Number(d.tunjangan || 0) + Number(d.bonus || 0);
+      d.total_pendapatan = d.hasil_prorata + d.total_lembur + d.service_nominal + Number(d.tunjangan ?? 0) + Number(d.bonus || 0);
       d.pot_alpa = Math.round((gp / acuan) * Number(d.hari_alpa || 0));
       d.pot_telat = Math.round(Number(d.jumlah_telat || 0) * Number(d.tarif_telat || 0));
       d.total_potongan = d.pot_alpa + d.pot_telat + Number(d.kasbon || 0) + Number(d.bpjs || 0);
@@ -1069,7 +1074,7 @@
     function getEmployeePayrollForPeriod(user, periodLabel) {
       const uid = normId(user.id);
       const key = `${periodLabel}__${uid}`;
-      if (state.draftPayrollEdits[key]) return state.draftPayrollEdits[key];
+      const edits = state.draftPayrollEdits[key];
 
       const saved = db.payroll.find(p => String(p.periode || '').trim() === periodLabel && normId(p.user_id) === uid);
       const isOffice = String(user.lokasi || '').toLowerCase().includes('marketing');
@@ -1108,7 +1113,7 @@
         jam_lembur: saved?.jam_lembur !== undefined && saved?.jam_lembur !== '' ? Number(saved.jam_lembur) : approvedHours,
         service_pct: servicePct,
         service_nominal: serviceNom,
-        tunjangan: Number(saved?.tunjangan || 0),
+        tunjangan: payrollAllowance(saved),
         bonus: Number(saved?.bonus || 0),
         hari_alpa: Number(saved?.hari_alpa || 0),
         jumlah_telat: saved?.jumlah_telat != null && saved.jumlah_telat !== '' ? Math.max(0,Number(saved.jumlah_telat)) :
@@ -1117,7 +1122,7 @@
         kasbon: Number(saved?.kasbon || 0),
         bpjs: Number(saved?.bpjs || 0)
       };
-      return recalcPayrollObject(obj);
+      return recalcPayrollObject({...obj,...edits});
     }
 
     function getUserMonthAttendanceBreakdown(userId, year, monthIndex) {
@@ -3586,7 +3591,7 @@ function mountReverseEvents(main) {
       current[field] = isNumber ? Number(value || 0) : value;
       current.status = 'Draf';
       const updated = recalcPayrollObject(current);
-      state.draftPayrollEdits[key] = updated;
+      state.draftPayrollEdits[key] = {...state.draftPayrollEdits[key], [field]:current[field], status:'Draf'};
 
       const elProrata = document.getElementById('live-prorata-total');
       const elLembur = document.getElementById('live-lembur-total');
@@ -3617,6 +3622,8 @@ function mountReverseEvents(main) {
       const user = db.users.find(u => normId(u.id) === uid);
       if (!user) return;
       const detail = Object.assign({}, getEmployeePayrollForPeriod(user, periodLabel));
+      const draftKey = periodLabel+'__'+uid;
+      const pending = state.draftPayrollEdits[draftKey];
       if (autoApprove) detail.status = 'Disetujui';
 
       showToast(autoApprove ? 'Menyetujui & menerbitkan slip gaji...' : 'Menyimpan rincian payroll...');
@@ -3624,7 +3631,13 @@ function mountReverseEvents(main) {
         const res = await callApi({ action: 'savePayrollDetail', detail });
         if (res.status === 'ok') {
           await syncAllDataFromSheets();
-          showToast(res.message || 'Slip gaji berhasil disimpan!');
+          const savedRow = db.payroll.find(p=>String(p.periode).trim()===periodLabel && normId(p.user_id)===uid);
+          if (!savedRow || payrollAllowance(savedRow)!==detail.tunjangan) {
+            showToast('Tunjangan belum terkonfirmasi di Google Sheets. Periksa data sebelum menerbitkan slip.',true);
+          } else {
+            if(state.draftPayrollEdits[draftKey]===pending) delete state.draftPayrollEdits[draftKey];
+            showToast(res.message || 'Slip gaji berhasil disimpan!');
+          }
           renderActivePage();
         } else {
           showToast(res.message || 'Gagal menyimpan payroll.', true);
@@ -3692,10 +3705,61 @@ function mountReverseEvents(main) {
       </section>`;
     }
     
-    function renderPayrollDetails(staff, period) {
-      const esc = v => String(v ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
-      const rows = staff.map(emp => getEmployeePayrollForPeriod(emp, period));
-      const cols = [
+    // Store uncompressed OOXML parts locally without a CDN.
+    function payrollZip(parts) {
+      const enc = new TextEncoder(), chunks=[], directory=[];
+      const u16=n=>[n&255,n>>>8&255], u32=n=>[...u16(n),...u16(n>>>16)];
+      let offset=0, size=0;
+      for(const [path,xml] of Object.entries(parts)){
+        const name=enc.encode(path), data=enc.encode(xml);
+        let crc=-1;
+        for(const byte of data){
+          crc ^= byte;
+          for(let i=0;i<8;i++) crc=(crc>>>1)^((crc&1)?0xedb88320:0);
+        }
+        const fields=[20,0,0,0,0,0,0,0,33,0,...u32(~crc),...u32(data.length),...u32(data.length),...u16(name.length),0,0];
+        const local=new Uint8Array([80,75,3,4,...fields,...name]);
+        const entry=new Uint8Array([80,75,1,2,20,0,...fields,...Array(10).fill(0),...u32(offset),...name]);
+        chunks.push(local,data); directory.push(entry);
+        offset+=local.length+data.length; size+=entry.length;
+      }
+      const count=u16(directory.length);
+      return new Blob([...chunks,...directory,new Uint8Array([80,75,5,6,0,0,0,0,...count,...count,...u32(size),...u32(offset),0,0])],
+        {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+    }
+
+    function downloadPayrollExcel(){
+      try {
+        const period=BULAN_NAMES[state.selectedMonth]+' '+state.selectedYear;
+        const staff=payrollRecapStaff(), cols=payrollColumns();
+        if(!staff.length) return showToast('Tidak ada data payroll.',true);
+        const headers=['Periode','ID','Karyawan','Lokasi','Status',...cols.map(c=>c[1]),'Hari dibayar','Hari acuan','Jam lembur','Service (%)','Hari alpa','Jumlah telat'];
+        const rows=staff.map(emp=>{
+          const p=getEmployeePayrollForPeriod(emp,period);
+          const nums=[...cols.map(c=>c[0]),'hari_dibayar','hari_acuan','jam_lembur','service_pct','hari_alpa','jumlah_telat'].map(k=>Number(p[k]));
+          if(!nums.every(Number.isFinite)) throw Error('Periksa angka payroll '+emp.nama);
+          return [period,String(emp.id),emp.nama,emp.lokasi,p.status,...nums];
+        });
+        const totals=['TOTAL ('+rows.length+')','','','','',...cols.map((c,i)=>rows.reduce((s,r)=>s+r[i+5],0))];
+        const escapeXml=v=>String(v??'').replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g,'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+        const xml=[headers,...rows,totals].map((row,i)=>'<row r="'+(i+1)+'">'+row.map((v,j)=>{
+          const style=i===0?1:i===rows.length+1?(j>=5?4:1):j>=5&&j<18?(j===9?3:2):0;
+          const start='<c r="'+String.fromCharCode(65+j)+(i+1)+'" s="'+style+'"';
+          return typeof v==='number'?start+'><v>'+v+'</v></c>':start+' t="inlineStr"><is><t>'+escapeXml(v)+'</t></is></c>';
+        }).join('')+'</row>').join('');
+        const parts={"docProps/app.xml": "<Properties xmlns=\"http://schemas.openxmlformats.org/officeDocument/2006/extended-properties\"><Application>Microsoft Excel Compatible / Openpyxl 3.1.5</Application><AppVersion>3.1</AppVersion></Properties>", "docProps/core.xml": "<cp:coreProperties xmlns:cp=\"http://schemas.openxmlformats.org/package/2006/metadata/core-properties\"><dc:creator xmlns:dc=\"http://purl.org/dc/elements/1.1/\">openpyxl</dc:creator><dcterms:created xmlns:dcterms=\"http://purl.org/dc/terms/\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:type=\"dcterms:W3CDTF\">2027-01-01T05:52:22Z</dcterms:created><dcterms:modified xmlns:dcterms=\"http://purl.org/dc/terms/\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:type=\"dcterms:W3CDTF\">2027-01-01T05:52:22Z</dcterms:modified></cp:coreProperties>", "xl/theme/theme1.xml": "<?xml version=\"1.0\"?>\n<a:theme xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" name=\"Office Theme\">\n  <a:themeElements>\n    <a:clrScheme name=\"Office\">\n      <a:dk1>\n        <a:sysClr val=\"windowText\" lastClr=\"000000\"/>\n      </a:dk1>\n      <a:lt1>\n        <a:sysClr val=\"window\" lastClr=\"FFFFFF\"/>\n      </a:lt1>\n      <a:dk2>\n        <a:srgbClr val=\"1F497D\"/>\n      </a:dk2>\n      <a:lt2>\n        <a:srgbClr val=\"EEECE1\"/>\n      </a:lt2>\n      <a:accent1>\n        <a:srgbClr val=\"4F81BD\"/>\n      </a:accent1>\n      <a:accent2>\n        <a:srgbClr val=\"C0504D\"/>\n      </a:accent2>\n      <a:accent3>\n        <a:srgbClr val=\"9BBB59\"/>\n      </a:accent3>\n      <a:accent4>\n        <a:srgbClr val=\"8064A2\"/>\n      </a:accent4>\n      <a:accent5>\n        <a:srgbClr val=\"4BACC6\"/>\n      </a:accent5>\n      <a:accent6>\n        <a:srgbClr val=\"F79646\"/>\n      </a:accent6>\n      <a:hlink>\n        <a:srgbClr val=\"0000FF\"/>\n      </a:hlink>\n      <a:folHlink>\n        <a:srgbClr val=\"800080\"/>\n      </a:folHlink>\n    </a:clrScheme>\n    <a:fontScheme name=\"Office\">\n      <a:majorFont>\n        <a:latin typeface=\"Cambria\"/>\n        <a:ea typeface=\"\"/>\n        <a:cs typeface=\"\"/>\n        <a:font script=\"Jpan\" typeface=\"&#xFF2D;&#xFF33; &#xFF30;&#x30B4;&#x30B7;&#x30C3;&#x30AF;\"/>\n        <a:font script=\"Hang\" typeface=\"&#xB9D1;&#xC740; &#xACE0;&#xB515;\"/>\n        <a:font script=\"Hans\" typeface=\"&#x5B8B;&#x4F53;\"/>\n        <a:font script=\"Hant\" typeface=\"&#x65B0;&#x7D30;&#x660E;&#x9AD4;\"/>\n        <a:font script=\"Arab\" typeface=\"Times New Roman\"/>\n        <a:font script=\"Hebr\" typeface=\"Times New Roman\"/>\n        <a:font script=\"Thai\" typeface=\"Tahoma\"/>\n        <a:font script=\"Ethi\" typeface=\"Nyala\"/>\n        <a:font script=\"Beng\" typeface=\"Vrinda\"/>\n        <a:font script=\"Gujr\" typeface=\"Shruti\"/>\n        <a:font script=\"Khmr\" typeface=\"MoolBoran\"/>\n        <a:font script=\"Knda\" typeface=\"Tunga\"/>\n        <a:font script=\"Guru\" typeface=\"Raavi\"/>\n        <a:font script=\"Cans\" typeface=\"Euphemia\"/>\n        <a:font script=\"Cher\" typeface=\"Plantagenet Cherokee\"/>\n        <a:font script=\"Yiii\" typeface=\"Microsoft Yi Baiti\"/>\n        <a:font script=\"Tibt\" typeface=\"Microsoft Himalaya\"/>\n        <a:font script=\"Thaa\" typeface=\"MV Boli\"/>\n        <a:font script=\"Deva\" typeface=\"Mangal\"/>\n        <a:font script=\"Telu\" typeface=\"Gautami\"/>\n        <a:font script=\"Taml\" typeface=\"Latha\"/>\n        <a:font script=\"Syrc\" typeface=\"Estrangelo Edessa\"/>\n        <a:font script=\"Orya\" typeface=\"Kalinga\"/>\n        <a:font script=\"Mlym\" typeface=\"Kartika\"/>\n        <a:font script=\"Laoo\" typeface=\"DokChampa\"/>\n        <a:font script=\"Sinh\" typeface=\"Iskoola Pota\"/>\n        <a:font script=\"Mong\" typeface=\"Mongolian Baiti\"/>\n        <a:font script=\"Viet\" typeface=\"Times New Roman\"/>\n        <a:font script=\"Uigh\" typeface=\"Microsoft Uighur\"/>\n      </a:majorFont>\n      <a:minorFont>\n        <a:latin typeface=\"Calibri\"/>\n        <a:ea typeface=\"\"/>\n        <a:cs typeface=\"\"/>\n        <a:font script=\"Jpan\" typeface=\"&#xFF2D;&#xFF33; &#xFF30;&#x30B4;&#x30B7;&#x30C3;&#x30AF;\"/>\n        <a:font script=\"Hang\" typeface=\"&#xB9D1;&#xC740; &#xACE0;&#xB515;\"/>\n        <a:font script=\"Hans\" typeface=\"&#x5B8B;&#x4F53;\"/>\n        <a:font script=\"Hant\" typeface=\"&#x65B0;&#x7D30;&#x660E;&#x9AD4;\"/>\n        <a:font script=\"Arab\" typeface=\"Arial\"/>\n        <a:font script=\"Hebr\" typeface=\"Arial\"/>\n        <a:font script=\"Thai\" typeface=\"Tahoma\"/>\n        <a:font script=\"Ethi\" typeface=\"Nyala\"/>\n        <a:font script=\"Beng\" typeface=\"Vrinda\"/>\n        <a:font script=\"Gujr\" typeface=\"Shruti\"/>\n        <a:font script=\"Khmr\" typeface=\"DaunPenh\"/>\n        <a:font script=\"Knda\" typeface=\"Tunga\"/>\n        <a:font script=\"Guru\" typeface=\"Raavi\"/>\n        <a:font script=\"Cans\" typeface=\"Euphemia\"/>\n        <a:font script=\"Cher\" typeface=\"Plantagenet Cherokee\"/>\n        <a:font script=\"Yiii\" typeface=\"Microsoft Yi Baiti\"/>\n        <a:font script=\"Tibt\" typeface=\"Microsoft Himalaya\"/>\n        <a:font script=\"Thaa\" typeface=\"MV Boli\"/>\n        <a:font script=\"Deva\" typeface=\"Mangal\"/>\n        <a:font script=\"Telu\" typeface=\"Gautami\"/>\n        <a:font script=\"Taml\" typeface=\"Latha\"/>\n        <a:font script=\"Syrc\" typeface=\"Estrangelo Edessa\"/>\n        <a:font script=\"Orya\" typeface=\"Kalinga\"/>\n        <a:font script=\"Mlym\" typeface=\"Kartika\"/>\n        <a:font script=\"Laoo\" typeface=\"DokChampa\"/>\n        <a:font script=\"Sinh\" typeface=\"Iskoola Pota\"/>\n        <a:font script=\"Mong\" typeface=\"Mongolian Baiti\"/>\n        <a:font script=\"Viet\" typeface=\"Arial\"/>\n        <a:font script=\"Uigh\" typeface=\"Microsoft Uighur\"/>\n      </a:minorFont>\n    </a:fontScheme>\n    <a:fmtScheme name=\"Office\">\n      <a:fillStyleLst>\n        <a:solidFill>\n          <a:schemeClr val=\"phClr\"/>\n        </a:solidFill>\n        <a:gradFill rotWithShape=\"1\">\n          <a:gsLst>\n            <a:gs pos=\"0\">\n              <a:schemeClr val=\"phClr\">\n                <a:tint val=\"50000\"/>\n                <a:satMod val=\"300000\"/>\n              </a:schemeClr>\n            </a:gs>\n            <a:gs pos=\"35000\">\n              <a:schemeClr val=\"phClr\">\n                <a:tint val=\"37000\"/>\n                <a:satMod val=\"300000\"/>\n              </a:schemeClr>\n            </a:gs>\n            <a:gs pos=\"100000\">\n              <a:schemeClr val=\"phClr\">\n                <a:tint val=\"15000\"/>\n                <a:satMod val=\"350000\"/>\n              </a:schemeClr>\n            </a:gs>\n          </a:gsLst>\n          <a:lin ang=\"16200000\" scaled=\"1\"/>\n        </a:gradFill>\n        <a:gradFill rotWithShape=\"1\">\n          <a:gsLst>\n            <a:gs pos=\"0\">\n              <a:schemeClr val=\"phClr\">\n                <a:shade val=\"51000\"/>\n                <a:satMod val=\"130000\"/>\n              </a:schemeClr>\n            </a:gs>\n            <a:gs pos=\"80000\">\n              <a:schemeClr val=\"phClr\">\n                <a:shade val=\"93000\"/>\n                <a:satMod val=\"130000\"/>\n              </a:schemeClr>\n            </a:gs>\n            <a:gs pos=\"100000\">\n              <a:schemeClr val=\"phClr\">\n                <a:shade val=\"94000\"/>\n                <a:satMod val=\"135000\"/>\n              </a:schemeClr>\n            </a:gs>\n          </a:gsLst>\n          <a:lin ang=\"16200000\" scaled=\"0\"/>\n        </a:gradFill>\n      </a:fillStyleLst>\n      <a:lnStyleLst>\n        <a:ln w=\"9525\" cap=\"flat\" cmpd=\"sng\" algn=\"ctr\">\n          <a:solidFill>\n            <a:schemeClr val=\"phClr\">\n              <a:shade val=\"95000\"/>\n              <a:satMod val=\"105000\"/>\n            </a:schemeClr>\n          </a:solidFill>\n          <a:prstDash val=\"solid\"/>\n        </a:ln>\n        <a:ln w=\"25400\" cap=\"flat\" cmpd=\"sng\" algn=\"ctr\">\n          <a:solidFill>\n            <a:schemeClr val=\"phClr\"/>\n          </a:solidFill>\n          <a:prstDash val=\"solid\"/>\n        </a:ln>\n        <a:ln w=\"38100\" cap=\"flat\" cmpd=\"sng\" algn=\"ctr\">\n          <a:solidFill>\n            <a:schemeClr val=\"phClr\"/>\n          </a:solidFill>\n          <a:prstDash val=\"solid\"/>\n        </a:ln>\n      </a:lnStyleLst>\n      <a:effectStyleLst>\n        <a:effectStyle>\n          <a:effectLst>\n            <a:outerShdw blurRad=\"40000\" dist=\"20000\" dir=\"5400000\" rotWithShape=\"0\">\n              <a:srgbClr val=\"000000\">\n                <a:alpha val=\"38000\"/>\n              </a:srgbClr>\n            </a:outerShdw>\n          </a:effectLst>\n        </a:effectStyle>\n        <a:effectStyle>\n          <a:effectLst>\n            <a:outerShdw blurRad=\"40000\" dist=\"23000\" dir=\"5400000\" rotWithShape=\"0\">\n              <a:srgbClr val=\"000000\">\n                <a:alpha val=\"35000\"/>\n              </a:srgbClr>\n            </a:outerShdw>\n          </a:effectLst>\n        </a:effectStyle>\n        <a:effectStyle>\n          <a:effectLst>\n            <a:outerShdw blurRad=\"40000\" dist=\"23000\" dir=\"5400000\" rotWithShape=\"0\">\n              <a:srgbClr val=\"000000\">\n                <a:alpha val=\"35000\"/>\n              </a:srgbClr>\n            </a:outerShdw>\n          </a:effectLst>\n          <a:scene3d>\n            <a:camera prst=\"orthographicFront\">\n              <a:rot lat=\"0\" lon=\"0\" rev=\"0\"/>\n            </a:camera>\n            <a:lightRig rig=\"threePt\" dir=\"t\">\n              <a:rot lat=\"0\" lon=\"0\" rev=\"1200000\"/>\n            </a:lightRig>\n          </a:scene3d>\n          <a:sp3d>\n            <a:bevelT w=\"63500\" h=\"25400\"/>\n          </a:sp3d>\n        </a:effectStyle>\n      </a:effectStyleLst>\n      <a:bgFillStyleLst>\n        <a:solidFill>\n          <a:schemeClr val=\"phClr\"/>\n        </a:solidFill>\n        <a:gradFill rotWithShape=\"1\">\n          <a:gsLst>\n            <a:gs pos=\"0\">\n              <a:schemeClr val=\"phClr\">\n                <a:tint val=\"40000\"/>\n                <a:satMod val=\"350000\"/>\n              </a:schemeClr>\n            </a:gs>\n            <a:gs pos=\"40000\">\n              <a:schemeClr val=\"phClr\">\n                <a:tint val=\"45000\"/>\n                <a:shade val=\"99000\"/>\n                <a:satMod val=\"350000\"/>\n              </a:schemeClr>\n            </a:gs>\n            <a:gs pos=\"100000\">\n              <a:schemeClr val=\"phClr\">\n                <a:shade val=\"20000\"/>\n                <a:satMod val=\"255000\"/>\n              </a:schemeClr>\n            </a:gs>\n          </a:gsLst>\n          <a:path path=\"circle\">\n            <a:fillToRect l=\"50000\" t=\"-80000\" r=\"50000\" b=\"180000\"/>\n          </a:path>\n        </a:gradFill>\n        <a:gradFill rotWithShape=\"1\">\n          <a:gsLst>\n            <a:gs pos=\"0\">\n              <a:schemeClr val=\"phClr\">\n                <a:tint val=\"80000\"/>\n                <a:satMod val=\"300000\"/>\n              </a:schemeClr>\n            </a:gs>\n            <a:gs pos=\"100000\">\n              <a:schemeClr val=\"phClr\">\n                <a:shade val=\"30000\"/>\n                <a:satMod val=\"200000\"/>\n              </a:schemeClr>\n            </a:gs>\n          </a:gsLst>\n          <a:path path=\"circle\">\n            <a:fillToRect l=\"50000\" t=\"50000\" r=\"50000\" b=\"50000\"/>\n          </a:path>\n        </a:gradFill>\n      </a:bgFillStyleLst>\n    </a:fmtScheme>\n  </a:themeElements>\n  <a:objectDefaults/>\n  <a:extraClrSchemeLst/>\n</a:theme>\n", "xl/worksheets/sheet1.xml": "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetPr><outlinePr summaryBelow=\"1\" summaryRight=\"1\"/><pageSetUpPr/></sheetPr><dimension ref=\"A1:X2\"/><sheetViews><sheetView workbookViewId=\"0\"><pane xSplit=\"3\" ySplit=\"1\" topLeftCell=\"D2\" activePane=\"bottomRight\" state=\"frozen\"/><selection pane=\"topRight\"/><selection pane=\"bottomLeft\"/><selection pane=\"bottomRight\" activeCell=\"A1\" sqref=\"A1\"/></sheetView></sheetViews><sheetFormatPr baseColWidth=\"8\" defaultRowHeight=\"15\"/><cols><col width=\"19\" customWidth=\"1\" min=\"1\" max=\"1\"/><col width=\"19\" customWidth=\"1\" min=\"2\" max=\"2\"/><col width=\"30\" customWidth=\"1\" min=\"3\" max=\"3\"/><col width=\"30\" customWidth=\"1\" min=\"4\" max=\"4\"/><col width=\"19\" customWidth=\"1\" min=\"5\" max=\"5\"/><col width=\"19\" customWidth=\"1\" min=\"6\" max=\"6\"/><col width=\"19\" customWidth=\"1\" min=\"7\" max=\"7\"/><col width=\"19\" customWidth=\"1\" min=\"8\" max=\"8\"/><col width=\"19\" customWidth=\"1\" min=\"9\" max=\"9\"/><col width=\"19\" customWidth=\"1\" min=\"10\" max=\"10\"/><col width=\"19\" customWidth=\"1\" min=\"11\" max=\"11\"/><col width=\"19\" customWidth=\"1\" min=\"12\" max=\"12\"/><col width=\"19\" customWidth=\"1\" min=\"13\" max=\"13\"/><col width=\"19\" customWidth=\"1\" min=\"14\" max=\"14\"/><col width=\"19\" customWidth=\"1\" min=\"15\" max=\"15\"/><col width=\"19\" customWidth=\"1\" min=\"16\" max=\"16\"/><col width=\"19\" customWidth=\"1\" min=\"17\" max=\"17\"/><col width=\"19\" customWidth=\"1\" min=\"18\" max=\"18\"/><col width=\"19\" customWidth=\"1\" min=\"19\" max=\"19\"/><col width=\"19\" customWidth=\"1\" min=\"20\" max=\"20\"/><col width=\"19\" customWidth=\"1\" min=\"21\" max=\"21\"/><col width=\"19\" customWidth=\"1\" min=\"22\" max=\"22\"/><col width=\"19\" customWidth=\"1\" min=\"23\" max=\"23\"/><col width=\"19\" customWidth=\"1\" min=\"24\" max=\"24\"/></cols><sheetData><row r=\"1\"><c r=\"A1\" s=\"1\" t=\"inlineStr\"><is><t>x</t></is></c><c r=\"B1\" s=\"2\" t=\"inlineStr\"><is><t>x</t></is></c><c r=\"C1\" s=\"3\" t=\"inlineStr\"><is><t>x</t></is></c><c r=\"D1\" s=\"4\" t=\"inlineStr\"><is><t>x</t></is></c></row><row r=\"2\"><c r=\"X2\" t=\"n\"><v>0</v></c></row></sheetData><pageMargins left=\"0.75\" right=\"0.75\" top=\"1\" bottom=\"1\" header=\"0.5\" footer=\"0.5\"/></worksheet>", "xl/styles.xml": "<styleSheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><numFmts count=\"0\"/><fonts count=\"2\"><font><name val=\"Calibri\"/><family val=\"2\"/><color theme=\"1\"/><sz val=\"11\"/><scheme val=\"minor\"/></font><font><b val=\"1\"/><color rgb=\"00FFFFFF\"/></font></fonts><fills count=\"4\"><fill><patternFill/></fill><fill><patternFill patternType=\"gray125\"/></fill><fill><patternFill patternType=\"solid\"><fgColor rgb=\"00102238\"/></patternFill></fill><fill><patternFill patternType=\"solid\"><fgColor rgb=\"00DCFCE7\"/></patternFill></fill></fills><borders count=\"1\"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count=\"1\"><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\"/></cellStyleXfs><cellXfs count=\"5\"><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\" pivotButton=\"0\" quotePrefix=\"0\" xfId=\"0\"/><xf numFmtId=\"0\" fontId=\"1\" fillId=\"2\" borderId=\"0\" pivotButton=\"0\" quotePrefix=\"0\" xfId=\"0\"/><xf numFmtId=\"3\" fontId=\"0\" fillId=\"0\" borderId=\"0\" pivotButton=\"0\" quotePrefix=\"0\" xfId=\"0\"/><xf numFmtId=\"3\" fontId=\"0\" fillId=\"3\" borderId=\"0\" pivotButton=\"0\" quotePrefix=\"0\" xfId=\"0\"/><xf numFmtId=\"3\" fontId=\"1\" fillId=\"2\" borderId=\"0\" pivotButton=\"0\" quotePrefix=\"0\" xfId=\"0\"/></cellXfs><cellStyles count=\"1\"><cellStyle name=\"Normal\" xfId=\"0\" builtinId=\"0\" hidden=\"0\"/></cellStyles><tableStyles count=\"0\" defaultTableStyle=\"TableStyleMedium9\" defaultPivotStyle=\"PivotStyleLight16\"/><colors><indexedColors><rgbColor rgb=\"00000000\"/><rgbColor rgb=\"00FFFFFF\"/><rgbColor rgb=\"00FF0000\"/><rgbColor rgb=\"0000FF00\"/><rgbColor rgb=\"000000FF\"/><rgbColor rgb=\"00FFFF00\"/><rgbColor rgb=\"00FF00FF\"/><rgbColor rgb=\"0000FFFF\"/><rgbColor rgb=\"00000000\"/><rgbColor rgb=\"00FFFFFF\"/><rgbColor rgb=\"00FF0000\"/><rgbColor rgb=\"0000FF00\"/><rgbColor rgb=\"000000FF\"/><rgbColor rgb=\"00FFFF00\"/><rgbColor rgb=\"00FF00FF\"/><rgbColor rgb=\"0000FFFF\"/><rgbColor rgb=\"00800000\"/><rgbColor rgb=\"00008000\"/><rgbColor rgb=\"00000080\"/><rgbColor rgb=\"00808000\"/><rgbColor rgb=\"00800080\"/><rgbColor rgb=\"00008080\"/><rgbColor rgb=\"00C0C0C0\"/><rgbColor rgb=\"00808080\"/><rgbColor rgb=\"009999FF\"/><rgbColor rgb=\"00993366\"/><rgbColor rgb=\"00FFFFCC\"/><rgbColor rgb=\"00CCFFFF\"/><rgbColor rgb=\"00660066\"/><rgbColor rgb=\"00FF8080\"/><rgbColor rgb=\"000066CC\"/><rgbColor rgb=\"00CCCCFF\"/><rgbColor rgb=\"00000080\"/><rgbColor rgb=\"00FF00FF\"/><rgbColor rgb=\"00FFFF00\"/><rgbColor rgb=\"0000FFFF\"/><rgbColor rgb=\"00800080\"/><rgbColor rgb=\"00800000\"/><rgbColor rgb=\"00008080\"/><rgbColor rgb=\"000000FF\"/><rgbColor rgb=\"0000CCFF\"/><rgbColor rgb=\"00CCFFFF\"/><rgbColor rgb=\"00CCFFCC\"/><rgbColor rgb=\"00FFFF99\"/><rgbColor rgb=\"0099CCFF\"/><rgbColor rgb=\"00FF99CC\"/><rgbColor rgb=\"00CC99FF\"/><rgbColor rgb=\"00FFCC99\"/><rgbColor rgb=\"003366FF\"/><rgbColor rgb=\"0033CCCC\"/><rgbColor rgb=\"0099CC00\"/><rgbColor rgb=\"00FFCC00\"/><rgbColor rgb=\"00FF9900\"/><rgbColor rgb=\"00FF6600\"/><rgbColor rgb=\"00666699\"/><rgbColor rgb=\"00969696\"/><rgbColor rgb=\"00003366\"/><rgbColor rgb=\"00339966\"/><rgbColor rgb=\"00003300\"/><rgbColor rgb=\"00333300\"/><rgbColor rgb=\"00993300\"/><rgbColor rgb=\"00993366\"/><rgbColor rgb=\"00333399\"/><rgbColor rgb=\"00333333\"/></indexedColors></colors></styleSheet>", "_rels/.rels": "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument\" Target=\"xl/workbook.xml\" Id=\"rId1\"/><Relationship Type=\"http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties\" Target=\"docProps/core.xml\" Id=\"rId2\"/><Relationship Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/extended-properties\" Target=\"docProps/app.xml\" Id=\"rId3\"/></Relationships>", "xl/workbook.xml": "<workbook xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><workbookPr/><workbookProtection/><bookViews><workbookView visibility=\"visible\" minimized=\"0\" showHorizontalScroll=\"1\" showVerticalScroll=\"1\" showSheetTabs=\"1\" tabRatio=\"600\" firstSheet=\"0\" activeTab=\"0\" autoFilterDateGrouping=\"1\"/></bookViews><sheets><sheet xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" name=\"Payroll\" sheetId=\"1\" state=\"visible\" r:id=\"rId1\"/></sheets><definedNames/><calcPr calcId=\"124519\" fullCalcOnLoad=\"1\"/></workbook>", "xl/_rels/workbook.xml.rels": "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet\" Target=\"/xl/worksheets/sheet1.xml\" Id=\"rId1\"/><Relationship Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles\" Target=\"styles.xml\" Id=\"rId2\"/><Relationship Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/theme\" Target=\"theme/theme1.xml\" Id=\"rId3\"/></Relationships>", "[Content_Types].xml": "<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Default Extension=\"xml\" ContentType=\"application/xml\"/><Override PartName=\"/xl/styles.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml\"/><Override PartName=\"/xl/theme/theme1.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.theme+xml\"/><Override PartName=\"/docProps/core.xml\" ContentType=\"application/vnd.openxmlformats-package.core-properties+xml\"/><Override PartName=\"/docProps/app.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.extended-properties+xml\"/><Override PartName=\"/xl/worksheets/sheet1.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml\"/><Override PartName=\"/xl/workbook.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml\"/></Types>"};
+        const sheet='xl/worksheets/sheet1.xml';
+        parts[sheet]=parts[sheet].replace(/<sheetData>[\s\S]*?<\/sheetData>/,()=>'<sheetData>'+xml+'</sheetData>').replace('A1:X2','A1:X'+(rows.length+2));
+        const link=document.createElement('a');
+        link.href=URL.createObjectURL(payrollZip(parts));
+        link.download=('Payroll_'+period+'_'+state.recapLocation).replace(/[^a-z0-9_-]+/gi,'_')+'.xlsx';
+        document.body.appendChild(link); link.click(); link.remove();
+        setTimeout(()=>URL.revokeObjectURL(link.href),60000);
+      } catch(e){showToast('Ekspor gagal. '+e.message,true);}
+    }
+
+    function payrollColumns(){
+      return [
         ['take_home_pay','Take Home Pay','font-extrabold text-navy-900 bg-amber-50'],
         ['hasil_prorata','Gaji prorata','font-bold', p => p.hari_dibayar + '/' + p.hari_acuan + ' hari'],
         ['total_lembur','Lembur','text-emerald-700', p => p.jam_lembur + ' jam'],
@@ -3710,6 +3774,11 @@ function mountReverseEvents(main) {
         ['bpjs','BPJS','text-rose-700'],
         ['gaji_pokok','Gaji pokok','']
       ];
+    }
+    function renderPayrollDetails(staff, period) {
+      const esc = v => String(v ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+      const rows = staff.map(emp => getEmployeePayrollForPeriod(emp, period));
+      const cols = payrollColumns();
       const cell = 'px-3 py-3 text-right whitespace-nowrap';
       const pin = 'sticky left-0 text-left px-4 py-3 border-r border-slate-200';
       const money = n => Number.isFinite(n) ? formatRupiah(n) : 'Periksa data';
@@ -3717,6 +3786,7 @@ function mountReverseEvents(main) {
         <div class="p-5">
           <h3 class="font-extrabold text-slate-900">Rincian Payroll per Karyawan · ${esc(period)}</h3>
           <p class="text-xs text-slate-500 mt-1">${rows.length} karyawan aktif · ${esc(state.recapLocation)} · Termasuk draf</p>
+          ${rows.length ? '<button type="button" onclick="downloadPayrollExcel()" class="mt-3 rounded-xl bg-emerald-700 text-white px-4 py-2 text-sm font-bold hover:bg-emerald-800">Unduh Excel (.xlsx)</button>' : ''}
         </div>
         ${rows.length ? `<div tabindex="0" role="region" aria-label="Tabel payroll, geser untuk melihat semua kolom" class="overflow-auto" style="max-height:65vh">
           <table class="w-full text-xs sm:text-sm tabular-nums border-separate border-spacing-0">
@@ -4461,9 +4531,3 @@ function mountReverseEvents(main) {
   </script>
 </body>
 </html>
-
-
-
-
-
-
